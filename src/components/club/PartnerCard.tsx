@@ -1,137 +1,81 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { AdvantagePartner, PartnerContactOption } from '@/types/tenant';
 import {
-  MessageCircle,
-  Star,
-  ShieldCheck,
-  Tag,
+  ArrowRight,
   ExternalLink,
-  Phone,
   Home,
-  Mail,
-  FileText,
+  ShieldCheck,
+  Star,
   X,
 } from 'lucide-react';
 
 interface PartnerCardProps {
   partner: AdvantagePartner;
+  categoryLabel?: string;
 }
 
-export const PartnerCard: React.FC<PartnerCardProps> = ({ partner }) => {
+const CONTACT_PRIORITY: Record<PartnerContactOption['type'], number> = {
+  whatsapp: 0,
+  phone: 1,
+  menu_link: 2,
+  flyer_file: 3,
+  email: 4,
+};
+
+export const PartnerCard: React.FC<PartnerCardProps> = ({ partner, categoryLabel }) => {
   const [flyerPreview, setFlyerPreview] = useState<PartnerContactOption | null>(null);
 
-  const effectiveContacts: PartnerContactOption[] =
-    partner.contactOptions && partner.contactOptions.length > 0
-      ? partner.contactOptions
-      : partner.phone
-      ? [{ type: 'whatsapp', label: 'Chamar no WhatsApp', value: partner.phone }]
-      : [];
+  const effectiveContacts = useMemo<PartnerContactOption[]>(
+    () =>
+      partner.contactOptions && partner.contactOptions.length > 0
+        ? partner.contactOptions
+        : partner.phone
+          ? [{ type: 'whatsapp', label: 'Chamar no WhatsApp', value: partner.phone }]
+          : [],
+    [partner.contactOptions, partner.phone]
+  );
 
-  const handleAction = (opt: PartnerContactOption) => {
-    switch (opt.type) {
+  const primaryContact = useMemo(
+    () =>
+      [...effectiveContacts].sort(
+        (first, second) => CONTACT_PRIORITY[first.type] - CONTACT_PRIORITY[second.type]
+      )[0],
+    [effectiveContacts]
+  );
+
+  const handleAction = (option: PartnerContactOption) => {
+    switch (option.type) {
       case 'whatsapp': {
-        const cleanPhone = opt.value.replace(/\D/g, '');
+        const cleanPhone = option.value.replace(/\D/g, '');
         const phoneWithCountry = cleanPhone.startsWith('55') ? cleanPhone : `55${cleanPhone}`;
-        const msg =
+        const message =
           partner.whatsappMessage ||
           `Olá! Sou morador do condomínio e vi o anúncio de ${partner.name} no Clube de Vantagens.`;
         window.open(
-          `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(msg)}`,
+          `https://wa.me/${phoneWithCountry}?text=${encodeURIComponent(message)}`,
           '_blank',
           'noopener,noreferrer'
         );
         break;
       }
-      case 'phone': {
-        const cleanPhone = opt.value.replace(/\D/g, '');
-        window.location.href = `tel:${cleanPhone}`;
+      case 'phone':
+        window.location.href = `tel:${option.value.replace(/\D/g, '')}`;
         break;
-      }
       case 'email': {
         const subject = encodeURIComponent(`Contato via Clube de Vantagens — ${partner.name}`);
-        window.location.href = `mailto:${opt.value}?subject=${subject}`;
+        window.location.href = `mailto:${option.value}?subject=${subject}`;
         break;
       }
       case 'menu_link': {
-        const url = opt.value.startsWith('http') ? opt.value : `https://${opt.value}`;
+        const url = option.value.startsWith('http') ? option.value : `https://${option.value}`;
         window.open(url, '_blank', 'noopener,noreferrer');
         break;
       }
-      case 'flyer_file': {
-        setFlyerPreview(opt);
-        break;
-      }
-    }
-  };
-
-  const renderActionButton = (opt: PartnerContactOption, idx: number, fullWidth: boolean) => {
-    const base = `py-2 px-3 rounded-xl font-extrabold text-[11px] flex items-center justify-center gap-1.5 transition-all shadow-xs cursor-pointer ${
-      fullWidth ? 'w-full' : 'flex-1 min-w-[46%]'
-    }`;
-
-    switch (opt.type) {
-      case 'whatsapp':
-        return (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleAction(opt)}
-            className={`${base} bg-emerald-600 hover:bg-emerald-700 text-white`}
-          >
-            <MessageCircle className="w-3.5 h-3.5 fill-white shrink-0" />
-            <span className="truncate">{opt.label || 'WhatsApp'}</span>
-          </button>
-        );
-      case 'phone':
-        return (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleAction(opt)}
-            className={`${base} bg-sky-600 hover:bg-sky-700 text-white`}
-          >
-            <Phone className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{opt.label || opt.value}</span>
-          </button>
-        );
-      case 'email':
-        return (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleAction(opt)}
-            className={`${base} bg-indigo-600 hover:bg-indigo-700 text-white`}
-          >
-            <Mail className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{opt.label || 'E-mail'}</span>
-          </button>
-        );
-      case 'menu_link':
-        return (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleAction(opt)}
-            className={`${base} bg-[#002D5A] hover:bg-[#004285] text-white`}
-          >
-            <ExternalLink className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{opt.label || 'Cardápio / Link'}</span>
-          </button>
-        );
       case 'flyer_file':
-        return (
-          <button
-            key={idx}
-            type="button"
-            onClick={() => handleAction(opt)}
-            className={`${base} bg-amber-500 hover:bg-amber-600 text-slate-950`}
-          >
-            <FileText className="w-3.5 h-3.5 shrink-0" />
-            <span className="truncate">{opt.label || 'Ver Folheto'}</span>
-          </button>
-        );
+        setFlyerPreview(option);
+        break;
     }
   };
 
@@ -143,134 +87,133 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({ partner }) => {
 
   return (
     <>
-      <div className="w-full bg-white rounded-2xl p-3.5 border border-slate-200/90 shadow-sm hover:shadow-md transition-all flex flex-col justify-between">
-        <div>
-          {/* Top Badges */}
-          <div className="flex items-center justify-between gap-1 mb-2">
-            {partner.discountBadge ? (
-              <span className="inline-flex items-center gap-1 text-[10px] font-black uppercase px-2 py-0.5 bg-emerald-100 text-emerald-800 rounded-full border border-emerald-200">
-                <Tag className="w-3 h-3" />
+      <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-emerald-200 hover:shadow-md">
+        <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] gap-3 p-3">
+          <div className="relative min-h-28 overflow-hidden rounded-xl bg-slate-100">
+            <img
+              src={partner.imageUrl}
+              alt=""
+              className="absolute inset-0 h-full w-full object-cover"
+              loading="lazy"
+              onError={(event) => {
+                event.currentTarget.src =
+                  'https://images.unsplash.com/photo-1556742049-0a67c5574f73?auto=format&fit=crop&w=600&q=80';
+              }}
+            />
+            {partner.discountBadge && (
+              <span className="absolute left-2 top-2 max-w-[calc(100%-1rem)] rounded-full bg-emerald-50 px-2 py-1 text-[10px] font-black leading-tight text-emerald-900 shadow-sm ring-1 ring-emerald-200">
                 {partner.discountBadge}
               </span>
-            ) : (
-              <span />
-            )}
-
-            {partner.isResident && (
-              <span className="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase px-2 py-0.5 bg-purple-100 text-purple-800 rounded-full border border-purple-200">
-                <ShieldCheck className="w-3 h-3 text-purple-600" />
-                Morador Verificado
-              </span>
             )}
           </div>
 
-          {/* Image & Title Info */}
-          <div className="flex gap-3 mb-2.5">
-            <div className="w-16 h-16 rounded-xl overflow-hidden bg-slate-100 border border-slate-200 shrink-0">
-              <img
-                src={partner.imageUrl}
-                alt={partner.name}
-                className="w-full h-full object-cover"
-                loading="lazy"
-                onError={(e) => {
-                  e.currentTarget.src =
-                    'https://images.unsplash.com/photo-1556742049-0a67c5574f73?auto=format&fit=crop&w=600&q=80';
-                }}
-              />
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <h4 className="font-extrabold text-xs text-slate-900 leading-tight truncate">
-                {partner.name}
-              </h4>
-              <p className="text-[10px] font-semibold text-slate-500 truncate mt-0.5">
-                {partner.businessName}
-              </p>
-
-              {partner.rating && (
-                <div className="flex items-center gap-1 mt-1 text-[10px] font-bold text-amber-600">
-                  <Star className="w-3 h-3 fill-amber-400 text-amber-400" />
-                  <span>{partner.rating.toFixed(1)}</span>
-                  <span className="text-slate-400 text-[9px] font-normal">• Excelente</span>
-                </div>
+          <div className="min-w-0 py-0.5">
+            <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
+              <span className="text-xs font-bold text-slate-600">
+                {categoryLabel || partner.businessName}
+              </span>
+              {partner.isResident && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-purple-50 px-1.5 py-0.5 text-[10px] font-bold text-purple-800 ring-1 ring-purple-200">
+                  <ShieldCheck className="h-3 w-3" aria-hidden="true" />
+                  Morador
+                </span>
               )}
             </div>
-          </div>
 
-          {/* Description */}
-          <p className="text-[11px] text-slate-600 leading-relaxed mb-2.5 line-clamp-2">
-            {partner.description}
-          </p>
+            <h3 className="mt-1 text-base font-black leading-5 text-[#06254A]">
+              {partner.name}
+            </h3>
 
-          {/* Resident Location */}
-          {partner.residentLot && (
-            <div className="flex items-center gap-1.5 text-[10px] text-purple-900 bg-purple-50 p-1.5 rounded-lg mb-2.5 font-medium">
-              <Home className="w-3 h-3 text-purple-600 shrink-0" />
-              <span className="truncate">Residência: {partner.residentLot}</span>
-            </div>
-          )}
-        </div>
+            {partner.rating && (
+              <div className="mt-1 flex items-center gap-1 text-xs font-bold text-amber-700">
+                <Star className="h-3.5 w-3.5 fill-amber-400 text-amber-500" aria-hidden="true" />
+                <span>{partner.rating.toFixed(1)}</span>
+              </div>
+            )}
 
-        {/* Flexible Contact / Action Buttons */}
-        {effectiveContacts.length > 0 && (
-          <div className="flex flex-wrap gap-1.5">
-            {effectiveContacts.map((opt, idx) =>
-              renderActionButton(opt, idx, effectiveContacts.length === 1)
+            <p className="mt-1.5 line-clamp-3 text-sm leading-5 text-slate-700">
+              {partner.description}
+            </p>
+
+            {partner.residentLot && (
+              <p className="mt-2 flex items-start gap-1.5 text-xs font-semibold leading-4 text-purple-800">
+                <Home className="mt-0.5 h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{partner.residentLot}</span>
+              </p>
             )}
           </div>
-        )}
-      </div>
+        </div>
 
-      {/* In-App Flyer / Catalog / Newspaper Viewer Modal */}
+        <div className="border-t border-slate-100 p-2.5">
+          <button
+            type="button"
+            disabled={!primaryContact}
+            onClick={() => primaryContact && handleAction(primaryContact)}
+            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 motion-reduce:transform-none"
+          >
+            {primaryContact ? 'Aproveitar vantagem' : 'Contato indisponível'}
+            {primaryContact && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+          </button>
+        </div>
+      </article>
+
       {flyerPreview && (
-        <div className="fixed inset-0 z-[60] flex items-center justify-center p-3 bg-slate-950/80 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-white rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-slate-200">
-            <div className="p-3.5 bg-[#002D5A] text-white flex items-center justify-between">
+        <div
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-950/80 p-3 backdrop-blur-sm"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby={`flyer-title-${partner.id}`}
+        >
+          <div className="flex max-h-[88vh] w-full max-w-md flex-col overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-2xl">
+            <div className="flex items-center justify-between bg-[#062F59] p-4 text-white">
               <div className="min-w-0">
-                <span className="text-[10px] font-bold uppercase text-amber-300 block">
-                  {flyerPreview.label || 'Material Promocional'}
+                <span className="block text-xs font-bold text-emerald-200">
+                  {flyerPreview.label || 'Material promocional'}
                 </span>
-                <h4 className="font-black text-xs truncate">{partner.name}</h4>
+                <h3 id={`flyer-title-${partner.id}`} className="truncate text-sm font-black">
+                  {partner.name}
+                </h3>
               </div>
               <button
                 type="button"
                 onClick={() => setFlyerPreview(null)}
-                className="p-1 rounded-full hover:bg-white/20 text-white/80 hover:text-white cursor-pointer"
+                aria-label="Fechar material promocional"
+                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-white transition hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
               >
-                <X className="w-5 h-5" />
+                <X className="h-5 w-5" aria-hidden="true" />
               </button>
             </div>
 
-            <div className="p-3 overflow-y-auto flex-1 bg-slate-100 flex items-center justify-center">
+            <div className="flex flex-1 items-center justify-center overflow-y-auto bg-slate-100 p-3">
               {isPdfFlyer ? (
                 <iframe
                   src={flyerPreview.value}
                   title={flyerPreview.fileName || partner.name}
-                  className="w-full h-[60vh] rounded-xl bg-white border border-slate-200"
+                  className="h-[60vh] w-full rounded-xl border border-slate-200 bg-white"
                 />
               ) : (
                 <img
                   src={flyerPreview.value}
-                  alt={flyerPreview.fileName || partner.name}
-                  className="w-full h-auto max-h-[65vh] object-contain rounded-xl bg-white"
+                  alt={flyerPreview.fileName || `Material promocional de ${partner.name}`}
+                  className="h-auto max-h-[65vh] w-full rounded-xl bg-white object-contain"
                 />
               )}
             </div>
 
-            <div className="p-3 bg-white border-t border-slate-100 flex items-center justify-between gap-2">
+            <div className="flex items-center justify-between gap-2 border-t border-slate-100 bg-white p-3">
               <a
                 href={flyerPreview.value}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="py-2 px-3 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center gap-1.5"
+                className="flex min-h-11 items-center gap-1.5 rounded-xl bg-blue-50 px-3 text-sm font-bold text-blue-800 transition hover:bg-blue-100 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-blue-200"
               >
-                <ExternalLink className="w-3.5 h-3.5" />
-                <span>Abrir em nova aba</span>
+                <ExternalLink className="h-4 w-4" aria-hidden="true" />
+                Abrir em nova aba
               </a>
               <button
                 type="button"
                 onClick={() => setFlyerPreview(null)}
-                className="py-2 px-4 rounded-xl bg-slate-900 text-white font-bold text-xs cursor-pointer"
+                className="min-h-11 rounded-xl bg-slate-900 px-4 text-sm font-bold text-white focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-slate-300"
               >
                 Fechar
               </button>
