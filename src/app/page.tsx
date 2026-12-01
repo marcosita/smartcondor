@@ -31,7 +31,7 @@ import { CalendarEvent, BeforeAfterItem } from '@/types/tenant';
 import { Sparkles } from 'lucide-react';
 
 export default function HomePage() {
-  const { isPresentationVisible, partners } = useTenant();
+  const { isPresentationVisible, partners, tenant } = useTenant();
 
   // Tab State: Informativo Interno vs Clube de Vantagens
   const [activeTab, setActiveTab] = useState<MainTabType>('condominio');
@@ -138,6 +138,7 @@ export default function HomePage() {
 
               <ClubSection
                 partners={partners}
+                tenantName={tenant.name}
                 onOpenAdvertise={() => setIsAdvertiseOpen(true)}
               />
             </div>
