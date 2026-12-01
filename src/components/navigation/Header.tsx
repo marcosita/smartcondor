@@ -1,9 +1,10 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Image from 'next/image';
+import Link from 'next/link';
 import { useTenant } from '../common/ThemeProvider';
-import { Menu } from 'lucide-react';
+import { Menu, User, LogOut, ShieldCheck, UserCheck } from 'lucide-react';
 
 interface HeaderProps {
   onOpenMenu: () => void;
@@ -11,9 +12,9 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condominio' }) => {
-  const { tenant } = useTenant();
+  const { tenant, userSession, setUserSession } = useTenant();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
-  // Helper to format condominium name cleanly matching the official branding
   const renderCondoTitle = () => {
     switch (tenant.slug) {
       case 'damha1':
@@ -45,10 +46,44 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
     }
   };
 
+  const getInitials = () => {
+    if (!userSession?.name) return 'U';
+    const parts = userSession.name.trim().split(/\s+/);
+    if (parts.length >= 2) {
+      return `${parts[0][0]}${parts[1][0]}`.toUpperCase();
+    }
+    return parts[0].slice(0, 2).toUpperCase();
+  };
+
+  const getRoleLabel = () => {
+    if (!userSession) return '';
+    switch (userSession.role) {
+      case 'storne_master':
+        return 'Storne Master';
+      case 'sindico':
+        return 'Síndico Oficial';
+      case 'anunciante':
+        return 'Anunciante';
+      default:
+        return 'Morador Identificado';
+    }
+  };
+
+  const handleQuickDemoResident = () => {
+    setUserSession({
+      name: 'Marcos Lima',
+      role: 'morador',
+      tenantSlug: tenant.slug,
+      unit: 'Alameda das Acácias, Lote 14',
+      phone: '(16) 99777-1234',
+      email: 'marcos@morador.com.br',
+    });
+    setIsUserMenuOpen(false);
+  };
+
   return (
     <header className="w-full bg-white sticky top-0 z-30 shadow-xs border-b border-slate-100">
-      {/* Top Navbar matching APP.pdf Mockup */}
-      <div className="max-w-md mx-auto px-4 py-2 flex items-center justify-between">
+      <div className="max-w-md mx-auto px-4 py-2 flex items-center justify-between relative">
         {/* Left: Hamburger Menu + Storne Logo */}
         <div className="flex items-center gap-2.5">
           <button
@@ -59,7 +94,6 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
             <Menu className="w-6 h-6 stroke-[2.5]" />
           </button>
 
-          {/* Storne Logo */}
           <div className="flex items-center">
             <Image
               src="/images/brand/storne-logo-cropped.png"
@@ -82,15 +116,103 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
           </span>
         </div>
 
-        {/* Right: Resident Profile Avatar */}
-        <div className="flex items-center justify-end">
-          <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-600 to-indigo-600 p-0.5 shadow-xs flex items-center justify-center text-white">
-            <span className="text-xs font-black">M</span>
-          </div>
+        {/* Right: Dynamic Session Avatar */}
+        <div className="flex items-center justify-end relative">
+          <button
+            type="button"
+            onClick={() => setIsUserMenuOpen((prev) => !prev)}
+            title={userSession ? `${userSession.name} (${getRoleLabel()})` : 'Identificar-se'}
+            className={`w-8 h-8 rounded-full flex items-center justify-center shadow-xs transition-all cursor-pointer ${
+              userSession
+                ? 'bg-gradient-to-tr from-[#002D5A] to-[#0084D1] text-white'
+                : 'bg-slate-100 hover:bg-slate-200 text-slate-600 border border-slate-200'
+            }`}
+            aria-label="Perfil do usuário"
+          >
+            {userSession ? (
+              <span className="text-[11px] font-black">{getInitials()}</span>
+            ) : (
+              <User className="w-4 h-4" />
+            )}
+          </button>
+
+          {isUserMenuOpen && (
+            <div className="absolute right-0 top-10 w-64 bg-white rounded-2xl shadow-xl border border-slate-200 p-3 z-50 text-left animate-in fade-in duration-150">
+              {userSession ? (
+                <div className="space-y-2.5">
+                  <div className="pb-2 border-b border-slate-100">
+                    <p className="text-xs font-black text-slate-900 leading-tight">
+                      {userSession.name}
+                    </p>
+                    <p className="text-[10px] font-bold text-[#0084D1] mt-0.5">
+                      {getRoleLabel()}
+                    </p>
+                    {userSession.unit && (
+                      <p className="text-[10px] text-slate-500 mt-0.5">
+                        {userSession.unit}
+                      </p>
+                    )}
+                  </div>
+
+                  {(userSession.role === 'sindico' || userSession.role === 'storne_master') && (
+                    <Link
+                      href="/admin"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full py-1.5 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold flex items-center gap-1.5 transition-colors"
+                    >
+                      <ShieldCheck className="w-3.5 h-3.5" />
+                      <span>Ir para Painel de Gestão</span>
+                    </Link>
+                  )}
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setUserSession(null);
+                      setIsUserMenuOpen(false);
+                    }}
+                    className="w-full py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
+                  >
+                    <LogOut className="w-3.5 h-3.5" />
+                    <span>Sair da conta</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-2">
+                  <div className="pb-1.5 border-b border-slate-100">
+                    <p className="text-[11px] font-black text-slate-900">
+                      Identificação na Plataforma
+                    </p>
+                    <p className="text-[10px] text-slate-500">
+                      Mostra quem acessou e preenche dados automaticamente.
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={handleQuickDemoResident}
+                    className="w-full py-2 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer border border-emerald-200"
+                  >
+                    <UserCheck className="w-3.5 h-3.5" />
+                    <span>Entrar como Morador (Demo)</span>
+                  </button>
+
+                  <Link
+                    href="/login"
+                    onClick={() => setIsUserMenuOpen(false)}
+                    className="w-full py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold flex items-center gap-1.5 transition-colors border border-blue-200"
+                  >
+                    <ShieldCheck className="w-3.5 h-3.5" />
+                    <span>Login Síndico / Storne</span>
+                  </Link>
+                </div>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
-      {/* Sub-Header Banner matching Mockup: "INFORMATIVO INTERNO DIGITAL" */}
+      {/* Sub-Header Banner */}
       <div className="w-full bg-[#002D5A] text-white py-1.5 px-4 text-center">
         <h2 className="text-[11px] font-black uppercase tracking-wider text-white">
           {activeTab === 'condominio' ? 'INFORMATIVO INTERNO DIGITAL' : 'CLUBE DE VANTAGENS'}
@@ -99,3 +221,4 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
     </header>
   );
 };
+

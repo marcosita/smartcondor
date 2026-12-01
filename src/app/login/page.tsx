@@ -62,6 +62,14 @@ export default function LoginPage() {
         if (typeof window !== 'undefined') {
           localStorage.setItem('smartcondo_auth_role', 'sindico');
           localStorage.setItem('smartcondo_auth_tenant', selectedTenantSlug);
+          localStorage.setItem(
+            'storne_user_session',
+            JSON.stringify({
+              name: 'Síndico Oficial',
+              role: 'sindico',
+              tenantSlug: selectedTenantSlug,
+            })
+          );
         }
 
         router.push('/admin');
@@ -75,6 +83,15 @@ export default function LoginPage() {
         if (typeof window !== 'undefined') {
           localStorage.setItem('smartcondo_auth_role', 'storne_master');
           localStorage.setItem('smartcondo_auth_tenant', 'damha1');
+          localStorage.setItem(
+            'storne_user_session',
+            JSON.stringify({
+              name: emailInput.split('@')[0] || 'Storne Master',
+              role: 'storne_master',
+              tenantSlug: 'damha1',
+              email: emailInput,
+            })
+          );
         }
 
         router.push('/admin');

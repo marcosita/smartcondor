@@ -72,7 +72,7 @@ export const BoardSection: React.FC<BoardSectionProps> = ({ board }) => {
             <span className="text-white font-black tracking-wider uppercase">STORNE</span>
           </div>
           <span className="text-slate-500">
-            Plataforma SaaS Multi-Tenant • Domínio Oficial: smartcondor.isol.com.br
+            Plataforma SaaS Multi-Tenant • Domínio Oficial: storne.com.br
           </span>
         </div>
       </div>

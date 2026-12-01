@@ -49,12 +49,16 @@ export const ExpedienteModal: React.FC<ExpedienteModalProps> = ({ isOpen, onClos
 
         {/* Content */}
         <div className="p-5 space-y-4 text-xs text-slate-600 max-h-[70vh] overflow-y-auto">
-          <div className="bg-slate-50 p-3 rounded-2xl border border-slate-100">
-            <p className="font-extrabold text-slate-800 text-[11px] uppercase mb-1">
-              Plataforma Oficial White-Label
+          <div className="bg-slate-900 text-slate-300 p-3.5 rounded-2xl space-y-1.5">
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-white">
+              <span>{tenant.name}</span>
+              <span className="text-emerald-400">Associação Ativa</span>
+            </div>
+            <p className="text-[10.5px] leading-relaxed text-slate-300">
+              {tenant.welcomeMessage}
             </p>
-            <p className="text-[11px] leading-relaxed text-slate-600">
-              Desenvolvido para atender o <strong>{tenant.name}</strong>, combinando transparência da gestão com um canal exclusivo de vantagens e benefícios para os moradores.
+            <p className="text-[9.5px] text-slate-400 pt-1 border-t border-slate-800">
+              Tecnologia & Infraestrutura: <strong className="text-white">STORNE</strong> • storne.com.br
             </p>
           </div>
 

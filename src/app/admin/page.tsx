@@ -34,26 +34,57 @@ import {
   MessageCircle,
   Gift,
   Home,
-  QrCode
+  QrCode,
+  ToggleLeft,
+  ToggleRight,
+  FileCheck2
 } from 'lucide-react';
 import { EventFormModal } from '@/components/admin/EventFormModal';
 import { BeforeAfterFormModal } from '@/components/admin/BeforeAfterFormModal';
 import { PartnerFormModal } from '@/components/admin/PartnerFormModal';
-import { MOCK_EVENTS, MOCK_BEFORE_AFTER, MOCK_PARTNERS, MOCK_BANNERS } from '@/data/mockData';
-import { CalendarEvent, BeforeAfterItem, AdvantagePartner } from '@/types/tenant';
-import { TENANTS } from '@/config/tenants';
+import { MOCK_EVENTS, MOCK_BEFORE_AFTER } from '@/data/mockData';
+import {
+  CalendarEvent,
+  BeforeAfterItem,
+  AdvantagePartner,
+  AdPlanPriceEntry,
+} from '@/types/tenant';
+import { TENANTS, BANNER_SPEC } from '@/config/tenants';
 
 export default function AdminPage() {
   const router = useRouter();
-  const { tenant, setTenantSlug, availableTenants } = useTenant();
+  const {
+    tenant,
+    setTenantSlug,
+    availableTenants,
+    isPresentationVisible,
+    setTenantPresentationVisible,
+    adPricing,
+    updateAdPricing,
+    adOccurrences,
+    updateAdOccurrenceStatus,
+    partners,
+    savePartner,
+    deletePartner,
+  } = useTenant();
 
   const [authRole, setAuthRole] = useState<'sindico' | 'storne_master'>('sindico');
-  const [activeTab, setActiveTab] = useState<'eventos' | 'arquivos' | 'clube' | 'metricas'>('eventos');
+  const [activeTab, setActiveTab] = useState<
+    'eventos' | 'arquivos' | 'clube' | 'config' | 'metricas'
+  >('eventos');
 
   // Dynamic Lists State
   const [events, setEvents] = useState<CalendarEvent[]>(MOCK_EVENTS);
   const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterItem[]>(MOCK_BEFORE_AFTER);
-  const [partners, setPartners] = useState<AdvantagePartner[]>(MOCK_PARTNERS);
+
+  // New Plan Form State (Banner & Club)
+  const [newBannerLabel, setNewBannerLabel] = useState('');
+  const [newBannerMonths, setNewBannerMonths] = useState('3');
+  const [newBannerPrice, setNewBannerPrice] = useState('');
+
+  const [newClubLabel, setNewClubLabel] = useState('');
+  const [newClubMonths, setNewClubMonths] = useState('3');
+  const [newClubPrice, setNewClubPrice] = useState('');
 
   // Partner filter
   const [partnerFilter, setPartnerFilter] = useState<string>('todos');
@@ -153,18 +184,56 @@ export default function AdminPage() {
   };
 
   const handleSavePartner = (savedPartner: AdvantagePartner) => {
-    setPartners((prev) => {
-      const exists = prev.some((p) => p.id === savedPartner.id);
-      if (exists) {
-        return prev.map((p) => (p.id === savedPartner.id ? savedPartner : p));
-      } else {
-        return [savedPartner, ...prev];
-      }
-    });
+    savePartner(savedPartner);
   };
 
   const handleDeletePartner = (id: string) => {
-    setPartners((prev) => prev.filter((p) => p.id !== id));
+    deletePartner(id);
+  };
+
+  // Editable Ad Pricing helpers
+  const handleUpdatePlanField = (
+    group: 'bannerPlans' | 'clubPlans',
+    planId: string,
+    patch: Partial<AdPlanPriceEntry>
+  ) => {
+    const nextGroup = adPricing[group].map((plan) =>
+      plan.id === planId ? { ...plan, ...patch } : plan
+    );
+    updateAdPricing({ ...adPricing, [group]: nextGroup });
+  };
+
+  const handleDeletePlan = (group: 'bannerPlans' | 'clubPlans', planId: string) => {
+    const nextGroup = adPricing[group].filter((plan) => plan.id !== planId);
+    updateAdPricing({ ...adPricing, [group]: nextGroup });
+  };
+
+  const handleAddPlan = (group: 'bannerPlans' | 'clubPlans', e: React.FormEvent) => {
+    e.preventDefault();
+    const isBanner = group === 'bannerPlans';
+    const label = (isBanner ? newBannerLabel : newClubLabel).trim();
+    const months = Number(isBanner ? newBannerMonths : newClubMonths) || 1;
+    const price = Number(isBanner ? newBannerPrice : newClubPrice) || 0;
+    if (!label) return;
+
+    const newEntry: AdPlanPriceEntry = {
+      id: `${group}-${Date.now()}`,
+      label,
+      months,
+      price,
+      active: true,
+    };
+    updateAdPricing({ ...adPricing, [group]: [...adPricing[group], newEntry] });
+
+    if (isBanner) {
+      setNewBannerLabel('');
+      setNewBannerMonths('3');
+      setNewBannerPrice('');
+    } else {
+      setNewClubLabel('');
+      setNewClubMonths('3');
+      setNewClubPrice('');
+    }
   };
 
   // Filtered partners
@@ -354,6 +423,18 @@ export default function AdminPage() {
           >
             <Megaphone className="w-4 h-4" />
             <span>Anunciantes & Banners ({partners.length})</span>
+          </button>
+
+          <button
+            onClick={() => setActiveTab('config')}
+            className={`py-2 px-4 rounded-xl text-xs font-black transition-all flex items-center gap-1.5 shrink-0 cursor-pointer ${
+              activeTab === 'config'
+                ? 'bg-[#002D5A] text-white shadow-xs'
+                : 'text-slate-600 hover:text-slate-900 hover:bg-slate-100'
+            }`}
+          >
+            <Sliders className="w-4 h-4" />
+            <span>Planos & Config. ({adOccurrences.length})</span>
           </button>
 
           <button
@@ -715,7 +796,332 @@ export default function AdminPage() {
           </div>
         )}
 
-        {/* Tab 4: Métricas */}
+        {/* Tab 4: Planos, Apresentação Pós-Contrato & Ocorrências */}
+        {activeTab === 'config' && (
+          <div className="space-y-5">
+            {/* Council Presentation Contract Toggle */}
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs flex items-center justify-between gap-4">
+              <div>
+                <h3 className="font-black text-sm text-[#002D5A] leading-tight">
+                  Apresentação para o Conselho ({tenant.name})
+                </h3>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Após fechar o contrato com o condomínio, desative esta opção para ocultar o botão de apresentação na tela inicial e no menu lateral.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setTenantPresentationVisible(tenant.slug, !isPresentationVisible)}
+                className="flex items-center gap-2 px-3 py-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-xs font-black cursor-pointer shrink-0"
+              >
+                {isPresentationVisible ? (
+                  <>
+                    <ToggleRight className="w-6 h-6 text-emerald-600" />
+                    <span className="text-emerald-700">Visível</span>
+                  </>
+                ) : (
+                  <>
+                    <ToggleLeft className="w-6 h-6 text-slate-400" />
+                    <span className="text-slate-500">Oculta</span>
+                  </>
+                )}
+              </button>
+            </div>
+
+            {/* Editable Pricing Tables */}
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              {/* Banner Rotativo Plans */}
+              <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                <div>
+                  <h4 className="font-black text-sm text-[#002D5A]">
+                    Tabela de Preços — Banner Rotativo
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Formato reto {BANNER_SPEC.width}×{BANNER_SPEC.height} px ({BANNER_SPEC.aspectRatio}), máx. {BANNER_SPEC.maxSizeLabel}
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  {adPricing.bannerPlans.map((plan) => (
+                    <div
+                      key={plan.id}
+                      className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-12 gap-2 items-center"
+                    >
+                      <input
+                        type="text"
+                        value={plan.label}
+                        onChange={(e) =>
+                          handleUpdatePlanField('bannerPlans', plan.id, { label: e.target.value })
+                        }
+                        className="col-span-4 px-2 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-lg"
+                        placeholder="Período"
+                      />
+                      <div className="col-span-3 flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={1}
+                          value={plan.months}
+                          onChange={(e) =>
+                            handleUpdatePlanField('bannerPlans', plan.id, {
+                              months: Math.max(1, Number(e.target.value) || 1),
+                            })
+                          }
+                          className="w-full px-2 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-lg"
+                        />
+                        <span className="text-[10px] text-slate-500">m</span>
+                      </div>
+                      <div className="col-span-4 flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-slate-500">R$</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="1"
+                          value={plan.price}
+                          onChange={(e) =>
+                            handleUpdatePlanField('bannerPlans', plan.id, {
+                              price: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-full px-2 py-1.5 text-xs font-black text-emerald-700 bg-white border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePlan('bannerPlans', plan.id)}
+                        className="col-span-1 p-1.5 text-slate-400 hover:text-red-600 cursor-pointer flex justify-center"
+                        title="Excluir plano"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <form
+                  onSubmit={(e) => handleAddPlan('bannerPlans', e)}
+                  className="pt-2 border-t border-slate-100 grid grid-cols-12 gap-2 items-center"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newBannerLabel}
+                    onChange={(e) => setNewBannerLabel(e.target.value)}
+                    placeholder="Novo prazo (ex: 1 mês)"
+                    className="col-span-4 px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={newBannerMonths}
+                    onChange={(e) => setNewBannerMonths(e.target.value)}
+                    placeholder="Meses"
+                    className="col-span-3 px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={newBannerPrice}
+                    onChange={(e) => setNewBannerPrice(e.target.value)}
+                    placeholder="R$"
+                    className="col-span-3 px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <button
+                    type="submit"
+                    className="col-span-2 py-1.5 px-2 rounded-lg bg-[#002D5A] hover:bg-[#004285] text-white font-black text-xs cursor-pointer"
+                  >
+                    + Add
+                  </button>
+                </form>
+              </div>
+
+              {/* Clube de Vantagens Plans */}
+              <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+                <div>
+                  <h4 className="font-black text-sm text-[#002D5A]">
+                    Tabela de Preços — Benefício & Indicação (Anunciante)
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Valores aplicados a anunciantes externos no Clube de Vantagens
+                  </p>
+                </div>
+
+                <div className="space-y-2">
+                  {adPricing.clubPlans.map((plan) => (
+                    <div
+                      key={plan.id}
+                      className="p-2.5 bg-slate-50 rounded-xl border border-slate-200 grid grid-cols-12 gap-2 items-center"
+                    >
+                      <input
+                        type="text"
+                        value={plan.label}
+                        onChange={(e) =>
+                          handleUpdatePlanField('clubPlans', plan.id, { label: e.target.value })
+                        }
+                        className="col-span-4 px-2 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-lg"
+                        placeholder="Período"
+                      />
+                      <div className="col-span-3 flex items-center gap-1">
+                        <input
+                          type="number"
+                          min={1}
+                          value={plan.months}
+                          onChange={(e) =>
+                            handleUpdatePlanField('clubPlans', plan.id, {
+                              months: Math.max(1, Number(e.target.value) || 1),
+                            })
+                          }
+                          className="w-full px-2 py-1.5 text-xs font-bold bg-white border border-slate-200 rounded-lg"
+                        />
+                        <span className="text-[10px] text-slate-500">m</span>
+                      </div>
+                      <div className="col-span-4 flex items-center gap-1">
+                        <span className="text-[10px] font-bold text-slate-500">R$</span>
+                        <input
+                          type="number"
+                          min={0}
+                          step="1"
+                          value={plan.price}
+                          onChange={(e) =>
+                            handleUpdatePlanField('clubPlans', plan.id, {
+                              price: Math.max(0, Number(e.target.value) || 0),
+                            })
+                          }
+                          className="w-full px-2 py-1.5 text-xs font-black text-emerald-700 bg-white border border-slate-200 rounded-lg"
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => handleDeletePlan('clubPlans', plan.id)}
+                        className="col-span-1 p-1.5 text-slate-400 hover:text-red-600 cursor-pointer flex justify-center"
+                        title="Excluir plano"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+
+                <form
+                  onSubmit={(e) => handleAddPlan('clubPlans', e)}
+                  className="pt-2 border-t border-slate-100 grid grid-cols-12 gap-2 items-center"
+                >
+                  <input
+                    type="text"
+                    required
+                    value={newClubLabel}
+                    onChange={(e) => setNewClubLabel(e.target.value)}
+                    placeholder="Novo prazo (ex: 1 mês)"
+                    className="col-span-4 px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={newClubMonths}
+                    onChange={(e) => setNewClubMonths(e.target.value)}
+                    placeholder="Meses"
+                    className="col-span-3 px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <input
+                    type="number"
+                    min={0}
+                    required
+                    value={newClubPrice}
+                    onChange={(e) => setNewClubPrice(e.target.value)}
+                    placeholder="R$"
+                    className="col-span-3 px-2 py-1.5 text-xs bg-slate-50 border border-slate-200 rounded-lg"
+                  />
+                  <button
+                    type="submit"
+                    className="col-span-2 py-1.5 px-2 rounded-lg bg-[#002D5A] hover:bg-[#004285] text-white font-black text-xs cursor-pointer"
+                  >
+                    + Add
+                  </button>
+                </form>
+              </div>
+            </div>
+
+            {/* Ad Submissions / Occurrences Log */}
+            <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
+              <div className="flex items-center justify-between flex-wrap gap-2">
+                <div>
+                  <h4 className="font-black text-sm text-[#002D5A] flex items-center gap-1.5">
+                    <FileCheck2 className="w-4 h-4 text-emerald-600" />
+                    <span>Comunicados de Anúncios / Ocorrências ({adOccurrences.length})</span>
+                  </h4>
+                  <p className="text-[11px] text-slate-500">
+                    Registro automático pós-venda com status do anúncio, valor e período de vigência
+                  </p>
+                </div>
+              </div>
+
+              {adOccurrences.length === 0 ? (
+                <div className="p-6 text-center bg-slate-50 rounded-xl border border-slate-100 text-xs text-slate-500">
+                  Nenhuma ocorrência registrada ainda. Novos anúncios enviados pelo fluxo &ldquo;Anunciar no App&rdquo; aparecerão aqui automaticamente.
+                </div>
+              ) : (
+                <div className="space-y-2.5">
+                  {adOccurrences.map((occ) => (
+                    <div
+                      key={occ.id}
+                      className="p-3.5 bg-slate-50 rounded-xl border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          <span className="font-mono text-[10px] font-black bg-[#002D5A] text-white px-2 py-0.5 rounded-md">
+                            {occ.protocol}
+                          </span>
+                          <span className="font-extrabold text-xs text-slate-900">
+                            {occ.businessName} ({occ.advertiserName})
+                          </span>
+                          <span className="text-[10px] uppercase font-bold bg-blue-100 text-blue-800 px-2 py-0.5 rounded-full">
+                            {occ.profile} • {occ.adFormat}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-600 flex flex-wrap gap-x-3 gap-y-0.5">
+                          <span>Condomínio: <strong>{occ.tenantName}</strong></span>
+                          <span>Vigência: <strong>{occ.createdAt} → {occ.expiresAt}</strong></span>
+                          <span>
+                            Valor:{' '}
+                            <strong className="text-emerald-700">
+                              {occ.amount === 0
+                                ? 'Grátis'
+                                : `R$ ${occ.amount.toLocaleString('pt-BR', { minimumFractionDigits: 2 })} (${occ.paymentMethod.toUpperCase()})`}
+                            </strong>
+                          </span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 shrink-0">
+                        <select
+                          value={occ.status}
+                          onChange={(e) =>
+                            updateAdOccurrenceStatus(
+                              occ.id,
+                              e.target.value as 'ativo' | 'aguardando_aprovacao'
+                            )
+                          }
+                          className={`px-2.5 py-1.5 rounded-lg text-xs font-bold border cursor-pointer ${
+                            occ.status === 'ativo'
+                              ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                              : 'bg-amber-50 text-amber-800 border-amber-200'
+                          }`}
+                        >
+                          <option value="ativo">Ativo</option>
+                          <option value="aguardando_aprovacao">Aguardando aprovação</option>
+                        </select>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {/* Tab 5: Métricas */}
         {activeTab === 'metricas' && (
           <div className="space-y-4">
             <div>

@@ -5,6 +5,7 @@ export type EventSubcategory =
   | 'gastronomico'
   | 'treinamento'
   | 'beneficente'
+  | 'assembleia'
   | 'esportivo'
   | 'cultural';
 
@@ -90,6 +91,21 @@ export interface AdvantageFolder {
   }[];
 }
 
+export type PartnerContactType =
+  | 'whatsapp'
+  | 'phone'
+  | 'email'
+  | 'menu_link'
+  | 'flyer_file';
+
+export interface PartnerContactOption {
+  type: PartnerContactType;
+  label?: string;
+  value: string;
+  fileName?: string;
+  mimeType?: string;
+}
+
 export interface AdvantagePartner {
   id: string;
   tenantId: string;
@@ -100,8 +116,10 @@ export interface AdvantagePartner {
   businessName: string;
   description: string;
   discountBadge?: string;
-  phone: string;
-  whatsappMessage: string;
+  phone?: string;
+  whatsappMessage?: string;
+  email?: string;
+  contactOptions?: PartnerContactOption[];
   address?: string;
   instagram?: string;
   website?: string;
@@ -112,6 +130,55 @@ export interface AdvantagePartner {
   rating?: number;
   validUntil?: string;
   terms?: string;
+}
+
+export interface AdPlanPriceEntry {
+  id: string;
+  label: string;
+  months: number;
+  price: number;
+  active: boolean;
+}
+
+export interface AdPricingConfig {
+  bannerPlans: AdPlanPriceEntry[];
+  clubPlans: AdPlanPriceEntry[];
+}
+
+export type PaymentMethod = 'pix' | 'credito' | 'debito' | 'gratis';
+
+export interface AdSubmissionOccurrence {
+  id: string;
+  protocol: string;
+  createdAt: string;
+  expiresAt: string;
+  status: 'ativo' | 'aguardando_aprovacao';
+  profile: 'morador' | 'anunciante';
+  tenantSlug: string;
+  tenantName: string;
+  adFormat: 'beneficio' | 'indicacao' | 'banner';
+  subcategory?: string;
+  planLabel: string;
+  months: number;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  advertiserName: string;
+  businessName: string;
+  documentCpfCnpj?: string;
+  residentStreet?: string;
+  contactOptions: PartnerContactOption[];
+  description?: string;
+  artFileName?: string;
+  artPreviewUrl?: string;
+}
+
+export interface UserSession {
+  name: string;
+  role: 'morador' | 'sindico' | 'storne_master' | 'anunciante';
+  tenantSlug: string;
+  unit?: string;
+  phone?: string;
+  email?: string;
 }
 
 export interface BannerAd {
@@ -153,6 +220,7 @@ export interface TenantTheme {
 export interface Tenant {
   id: string;
   slug: string;
+  shortName: string;
   name: string;
   associationName: string;
   city: string;
@@ -160,6 +228,7 @@ export interface Tenant {
   residentCount: number;
   unitCount: number;
   welcomeMessage: string;
+  showCouncilPresentation?: boolean;
   logoSvgType: 'damha1' | 'alphaville' | 'generic';
   theme: TenantTheme;
   emergencyContacts: {

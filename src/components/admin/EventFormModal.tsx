@@ -170,11 +170,12 @@ export const EventFormModal: React.FC<EventFormModalProps> = ({
             >
               {type === 'evento' ? (
                 <>
-                  <option value="comemorativo">Comemorativo / Festivo</option>
+                  <option value="comemorativo">Comemoração / Festivo</option>
                   <option value="gastronomico">Gastronômico</option>
+                  <option value="beneficente">Beneficente / Social</option>
+                  <option value="assembleia">Assembleia</option>
                   <option value="esportivo">Esportivo / Torneio</option>
                   <option value="cultural">Cultural & Recreativo</option>
-                  <option value="beneficente">Beneficente / Social</option>
                   <option value="treinamento">Cursos / Treinamentos</option>
                 </>
               ) : (

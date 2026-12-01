@@ -42,27 +42,35 @@ export const ArquivoModal: React.FC<ArquivoModalProps> = ({
 
   const isEvento = type === 'evento';
 
-  // Subcategories defined by client in Estrutura do APP.docx
+  // Subcategories matching PDF p.4: EVENTO & PATRIMÔNIO
   const subcategoriesEvento = [
     { id: 'todos', label: 'Todos' },
-    { id: 'comemorativo', label: 'Comemorativo' },
+    { id: 'comemorativo', label: 'Comemoração' },
     { id: 'gastronomico', label: 'Gastronômico' },
-    { id: 'esportivo', label: 'Esportivo' },
-    { id: 'treinamento', label: 'Treinamento' },
     { id: 'beneficente', label: 'Beneficente' },
+    { id: 'assembleia', label: 'Assembleia' },
+    { id: 'esportivo', label: 'Esportivo' },
     { id: 'cultural', label: 'Cultural' },
   ];
 
   const subcategoriesPatrimonio = [
     { id: 'todos', label: 'Todos' },
-    { id: 'obra', label: 'Obras (Antes & Depois)' },
-    { id: 'aquisicao', label: 'Aquisições' },
+    { id: 'manutencao', label: 'Manutenção' },
+    { id: 'reforma', label: 'Reforma' },
+    { id: 'construcao', label: 'Construção' },
+    { id: 'aquisicao', label: 'Aquisição' },
   ];
 
   // Filter events
   const filteredEvents = events.filter((ev) => {
+    if (isEvento && ev.type !== 'evento') return false;
     if (selectedSubcategory === 'todos') return true;
     return ev.subcategory === selectedSubcategory;
+  });
+
+  const filteredBeforeAfter = beforeAfterItems.filter((item) => {
+    if (selectedSubcategory === 'todos') return true;
+    return item.subcategory === selectedSubcategory;
   });
 
   return (
@@ -98,26 +106,56 @@ export const ArquivoModal: React.FC<ArquivoModalProps> = ({
           </button>
         </div>
 
-        {/* Subcategories Filter Chips */}
-        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 overflow-x-auto flex items-center gap-1.5 no-scrollbar">
-          {(isEvento ? subcategoriesEvento : subcategoriesPatrimonio).map((sub) => {
-            const isSelected = selectedSubcategory === sub.id;
+        {/* Subcategories Filter Grid (fits cleanly inside mobile viewport) */}
+        <div className="px-3 py-2.5 bg-slate-50 border-b border-slate-100 space-y-1.5">
+          {(() => {
+            const list = isEvento ? subcategoriesEvento : subcategoriesPatrimonio;
+            const allItem = list[0];
+            const rest = list.slice(1);
             return (
-              <button
-                key={sub.id}
-                onClick={() => setSelectedSubcategory(sub.id)}
-                className={`py-1 px-2.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                  isSelected
-                    ? isEvento
-                      ? 'bg-emerald-600 text-white shadow-xs'
-                      : 'bg-[#0084D1] text-white shadow-xs'
-                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
-                }`}
-              >
-                {sub.label}
-              </button>
+              <>
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    key={allItem.id}
+                    onClick={() => setSelectedSubcategory(allItem.id)}
+                    className={`py-1 px-3 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                      selectedSubcategory === allItem.id
+                        ? isEvento
+                          ? 'bg-emerald-600 text-white shadow-xs'
+                          : 'bg-[#0084D1] text-white shadow-xs'
+                        : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                    }`}
+                  >
+                    {allItem.label}
+                  </button>
+                  <span className="text-[10px] font-semibold text-slate-400">
+                    Filtrar por categoria
+                  </span>
+                </div>
+
+                <div className={`grid ${isEvento ? 'grid-cols-3' : 'grid-cols-2 sm:grid-cols-4'} gap-1.5`}>
+                  {rest.map((sub) => {
+                    const isSelected = selectedSubcategory === sub.id;
+                    return (
+                      <button
+                        key={sub.id}
+                        onClick={() => setSelectedSubcategory(sub.id)}
+                        className={`py-1.5 px-2 rounded-xl text-[10px] font-bold uppercase tracking-tight transition-all text-center truncate cursor-pointer ${
+                          isSelected
+                            ? isEvento
+                              ? 'bg-emerald-600 text-white shadow-xs'
+                              : 'bg-[#0084D1] text-white shadow-xs'
+                            : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                        }`}
+                      >
+                        {sub.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             );
-          })}
+          })()}
         </div>
 
         {/* Content Body */}
@@ -169,14 +207,15 @@ export const ArquivoModal: React.FC<ArquivoModalProps> = ({
             /* PATRIMÔNIO LIST (Obras com Antes & Depois + Aquisições) */
             <div className="space-y-3">
               {/* Obras Antes e Depois */}
-              {(selectedSubcategory === 'todos' || selectedSubcategory === 'obra') && (
+              {selectedSubcategory !== 'aquisicao' && (
                 <div className="space-y-3">
                   <div className="flex items-center gap-1.5 text-xs font-black uppercase tracking-wider text-slate-700">
                     <Wrench className="w-4 h-4 text-[#0084D1]" />
-                    <span>Obras Realizadas (Antes e Depois)</span>
+                    <span>Obras & Melhorias (Antes e Depois)</span>
                   </div>
 
-                  {beforeAfterItems.map((item) => (
+                  {filteredBeforeAfter.length > 0 ? (
+                    filteredBeforeAfter.map((item) => (
                     <div
                       key={item.id}
                       className="bg-white rounded-2xl overflow-hidden border border-slate-200/80 shadow-xs"
@@ -233,7 +272,12 @@ export const ArquivoModal: React.FC<ArquivoModalProps> = ({
                         </div>
                       </div>
                     </div>
-                  ))}
+                  ))
+                  ) : (
+                    <div className="text-center py-6 text-slate-400 text-xs">
+                      Nenhum registro encontrado nesta subcategoria.
+                    </div>
+                  )}
                 </div>
               )}
 

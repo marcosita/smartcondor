@@ -15,7 +15,7 @@ export const viewport: Viewport = {
 export const metadata: Metadata = {
   title: 'Storne Condomínios — Residencial Damha 1 Araraquara',
   description: 'Informativo Digital e Clube de Vantagens exclusivo para moradores do Residencial Damha 1 Araraquara.',
-  manifest: '/manifest.json',
+  manifest: '/api/manifest',
   appleWebApp: {
     capable: true,
     statusBarStyle: 'default',

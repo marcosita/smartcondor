@@ -75,13 +75,13 @@ export const ClubSection: React.FC<ClubSectionProps> = ({
         </p>
       </div>
 
-      {/* Big Official Action Button: "WHATSAPP ANUNCIAR" matching APP.pdf */}
+      {/* Big Official Action Button: Self-service inside App (No WhatsApp) */}
       <button
         onClick={onOpenAdvertise}
-        className="w-full py-3.5 px-6 rounded-2xl bg-[#25D366] hover:bg-[#20bd5a] active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer border border-emerald-400/50 mt-2"
+        className="w-full py-3.5 px-6 rounded-2xl bg-[#002D5A] hover:bg-[#004285] active:scale-95 text-white font-black text-xs uppercase tracking-wider shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2.5 cursor-pointer border border-blue-400/30 mt-2"
       >
-        <MessageCircle className="w-5 h-5 fill-white" />
-        <span>WHATSAPP ANUNCIAR</span>
+        <Megaphone className="w-5 h-5 text-emerald-400" />
+        <span>ANUNCIAR NO APP</span>
       </button>
 
       {/* Modal for detail viewing */}

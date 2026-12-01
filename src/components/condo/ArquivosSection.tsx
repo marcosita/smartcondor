@@ -33,26 +33,20 @@ export const ArquivosSection: React.FC<ArquivosSectionProps> = ({
         {/* EVENTO Button - Vibrant Green */}
         <button
           onClick={() => setActiveModalType('evento')}
-          className="relative py-6 px-4 rounded-2xl bg-[#00B050] hover:bg-[#009b45] active:scale-95 text-white shadow-md hover:shadow-lg transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer group border border-emerald-400/40"
+          className="relative py-7 px-4 rounded-2xl bg-[#00B050] hover:bg-[#009b45] active:scale-95 text-white shadow-md hover:shadow-lg transition-all flex flex-col items-center justify-center cursor-pointer group border border-emerald-400/40"
         >
           <span className="font-black text-sm uppercase tracking-wider text-white group-hover:scale-105 transition-transform">
             EVENTO
-          </span>
-          <span className="text-[9.5px] font-semibold text-emerald-100 uppercase tracking-tight">
-            Comemorações & Cursos
           </span>
         </button>
 
         {/* PATRIMÔNIO Button - Vibrant Blue */}
         <button
           onClick={() => setActiveModalType('patrimonio')}
-          className="relative py-6 px-4 rounded-2xl bg-[#0084D1] hover:bg-[#0074b8] active:scale-95 text-white shadow-md hover:shadow-lg transition-all flex flex-col items-center justify-center gap-1.5 cursor-pointer group border border-sky-400/40"
+          className="relative py-7 px-4 rounded-2xl bg-[#0084D1] hover:bg-[#0074b8] active:scale-95 text-white shadow-md hover:shadow-lg transition-all flex flex-col items-center justify-center cursor-pointer group border border-sky-400/40"
         >
           <span className="font-black text-sm uppercase tracking-wider text-white group-hover:scale-105 transition-transform">
             PATRIMÔNIO
-          </span>
-          <span className="text-[9.5px] font-semibold text-sky-100 uppercase tracking-tight">
-            Obras & Aquisições
           </span>
         </button>
       </div>

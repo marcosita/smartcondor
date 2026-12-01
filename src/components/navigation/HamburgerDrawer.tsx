@@ -40,9 +40,19 @@ export const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({
   onOpenInstallPWA,
   onOpenTenantSelector,
 }) => {
-  const { tenant } = useTenant();
+  const { tenant, isPresentationVisible, userSession, setUserSession } = useTenant();
 
   if (!isOpen) return null;
+
+  const userInitials = userSession?.name
+    ? userSession.name
+        .trim()
+        .split(/\s+/)
+        .slice(0, 2)
+        .map((p) => p[0])
+        .join('')
+        .toUpperCase()
+    : 'U';
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-start bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
@@ -82,43 +92,59 @@ export const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({
           <div className="px-4 py-3 bg-slate-50 border-b border-slate-100 flex items-center justify-between">
             <div className="flex items-center gap-2">
               <div className="w-8 h-8 rounded-full bg-blue-100 text-blue-700 flex items-center justify-center font-black text-xs">
-                M
+                {userInitials}
               </div>
               <div>
-                <p className="text-xs font-bold text-slate-800">Morador Condômino</p>
-                <p className="text-[10px] text-slate-500">Unidade Residencial</p>
+                <p className="text-xs font-bold text-slate-800">
+                  {userSession ? userSession.name : 'Visitante / Morador'}
+                </p>
+                <p className="text-[10px] text-slate-500">
+                  {userSession?.unit || (userSession ? userSession.role : 'Não identificado')}
+                </p>
               </div>
             </div>
-            <span className="text-[9px] bg-emerald-100 text-emerald-800 font-bold px-1.5 py-0.5 rounded-full">
-              Ativo
-            </span>
+            {userSession ? (
+              <button
+                type="button"
+                onClick={() => setUserSession(null)}
+                className="text-[9.5px] bg-slate-200 hover:bg-red-100 text-slate-700 hover:text-red-700 font-bold px-2 py-0.5 rounded-full cursor-pointer transition-colors"
+              >
+                Sair
+              </button>
+            ) : (
+              <span className="text-[9px] bg-slate-200 text-slate-600 font-bold px-1.5 py-0.5 rounded-full">
+                Visitante
+              </span>
+            )}
           </div>
 
           {/* Menu Items */}
           <nav className="p-3 space-y-1">
-            {/* Special Pitch / Presentation Mode for Síndico & Conselho */}
-            <button
-              onClick={() => {
-                onClose();
-                onOpenPresentation();
-              }}
-              className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-left shadow-xs hover:shadow-md transition-all mb-2 cursor-pointer group"
-            >
-              <div className="flex items-center gap-2.5">
-                <Sparkles className="w-4 h-4 text-amber-300 group-hover:rotate-12 transition-transform" />
-                <div>
-                  <span className="text-[11px] font-black uppercase tracking-wider block">
-                    Apresentação ao Conselho
-                  </span>
-                  <span className="text-[9px] text-blue-100 block">
-                    Slides de proposta & vantagens
-                  </span>
+            {/* Special Pitch / Presentation Mode (hidden after contract signed) */}
+            {isPresentationVisible && (
+              <button
+                onClick={() => {
+                  onClose();
+                  onOpenPresentation();
+                }}
+                className="w-full flex items-center justify-between p-2.5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white text-left shadow-xs hover:shadow-md transition-all mb-2 cursor-pointer group"
+              >
+                <div className="flex items-center gap-2.5">
+                  <Sparkles className="w-4 h-4 text-amber-300 group-hover:rotate-12 transition-transform" />
+                  <div>
+                    <span className="text-[11px] font-black uppercase tracking-wider block">
+                      Apresentação ao Conselho
+                    </span>
+                    <span className="text-[9px] text-blue-100 block">
+                      Slides de proposta & vantagens
+                    </span>
+                  </div>
                 </div>
-              </div>
-              <span className="text-[9px] bg-white/20 font-bold px-1.5 py-0.5 rounded-full">
-                Pitch
-              </span>
-            </button>
+                <span className="text-[9px] bg-white/20 font-bold px-1.5 py-0.5 rounded-full">
+                  Pitch
+                </span>
+              </button>
+            )}
 
             <button
               onClick={() => {

@@ -1,11 +1,35 @@
-import { Tenant } from '@/types/tenant';
+import { Tenant, AdPricingConfig } from '@/types/tenant';
 
 export const BASE_DOMAIN = 'storne.com.br';
+
+export const BANNER_SPEC = {
+  width: 1200,
+  height: 400,
+  aspectRatio: '3:1',
+  maxSizeBytes: 500 * 1024,
+  maxSizeLabel: '500 KB',
+  acceptedFormats: ['image/jpeg', 'image/png', 'image/webp'],
+  acceptedLabel: 'JPG, PNG ou WebP',
+};
+
+export const DEFAULT_AD_PRICING: AdPricingConfig = {
+  bannerPlans: [
+    { id: 'banner-3m', label: '3 meses', months: 3, price: 290, active: true },
+    { id: 'banner-6m', label: '6 meses', months: 6, price: 520, active: true },
+    { id: 'banner-12m', label: '1 ano', months: 12, price: 960, active: true },
+  ],
+  clubPlans: [
+    { id: 'club-3m', label: '3 meses', months: 3, price: 180, active: true },
+    { id: 'club-6m', label: '6 meses', months: 6, price: 320, active: true },
+    { id: 'club-12m', label: '1 ano', months: 12, price: 580, active: true },
+  ],
+};
 
 export const TENANTS: Record<string, Tenant> = {
   'damha1': {
     id: 'damha-1-araraquara',
     slug: 'damha1',
+    shortName: 'Damha 1',
     name: 'Residencial Damha 1',
     associationName: 'Associação dos Proprietários do Residencial Damha 1',
     city: 'Araraquara',
@@ -13,6 +37,7 @@ export const TENANTS: Record<string, Tenant> = {
     residentCount: 1500,
     unitCount: 460,
     welcomeMessage: 'Bem-vindo ao canal oficial de comunicação, transparência e benefícios exclusivos para os moradores do Residencial Damha 1.',
+    showCouncilPresentation: true,
     logoSvgType: 'damha1',
     theme: {
       primaryColor: '#0084D1',    // Azul Ciano Storne / Damha Oficial
@@ -39,6 +64,7 @@ export const TENANTS: Record<string, Tenant> = {
   'village_damha1': {
     id: 'village-damha-1-araraquara',
     slug: 'village_damha1',
+    shortName: 'Village Damha 1',
     name: 'Residencial Village Damha 1',
     associationName: 'Associação de Moradores Village Damha 1',
     city: 'Araraquara',
@@ -46,6 +72,7 @@ export const TENANTS: Record<string, Tenant> = {
     residentCount: 1150,
     unitCount: 345,
     welcomeMessage: 'Informativo digital, transparência e clube de benefícios exclusivo aos moradores do Village Damha 1.',
+    showCouncilPresentation: true,
     logoSvgType: 'damha1',
     theme: {
       primaryColor: '#006699',    // Azul Safira
@@ -72,6 +99,7 @@ export const TENANTS: Record<string, Tenant> = {
   'village_damha2': {
     id: 'village-damha-2-araraquara',
     slug: 'village_damha2',
+    shortName: 'Village Damha 2',
     name: 'Residencial Village Damha 2',
     associationName: 'Associação de Moradores Village Damha 2',
     city: 'Araraquara',
@@ -79,6 +107,7 @@ export const TENANTS: Record<string, Tenant> = {
     residentCount: 980,
     unitCount: 310,
     welcomeMessage: 'Informativo digital, transparência e clube de benefícios exclusivo aos moradores do Village Damha 2.',
+    showCouncilPresentation: true,
     logoSvgType: 'damha1',
     theme: {
       primaryColor: '#005580',    // Azul Cobalto
@@ -105,6 +134,7 @@ export const TENANTS: Record<string, Tenant> = {
   'village_damha3': {
     id: 'village-damha-3-araraquara',
     slug: 'village_damha3',
+    shortName: 'Village Damha 3',
     name: 'Residencial Village Damha 3',
     associationName: 'Associação de Moradores Village Damha 3',
     city: 'Araraquara',
@@ -112,6 +142,7 @@ export const TENANTS: Record<string, Tenant> = {
     residentCount: 1050,
     unitCount: 325,
     welcomeMessage: 'Informativo digital, transparência e clube de benefícios exclusivo aos moradores do Village Damha 3.',
+    showCouncilPresentation: true,
     logoSvgType: 'damha1',
     theme: {
       primaryColor: '#0284C7',    // Azul Oceano
@@ -138,6 +169,7 @@ export const TENANTS: Record<string, Tenant> = {
   'alphaville': {
     id: 'alphaville-demo',
     slug: 'alphaville',
+    shortName: 'Alphaville',
     name: 'Alphaville Araçatuba',
     associationName: 'Associação Residencial Alphaville',
     city: 'Araçatuba',
@@ -145,6 +177,7 @@ export const TENANTS: Record<string, Tenant> = {
     residentCount: 1200,
     unitCount: 380,
     welcomeMessage: 'Informativo digital e clube de vantagens para associados Alphaville.',
+    showCouncilPresentation: true,
     logoSvgType: 'alphaville',
     theme: {
       primaryColor: '#1E3A8A',

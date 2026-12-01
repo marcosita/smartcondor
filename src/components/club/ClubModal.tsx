@@ -1,21 +1,14 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { AdvantagePartner } from '@/types/tenant';
 import { PartnerCard } from './PartnerCard';
-import { 
-  X, 
-  Gift, 
-  Users, 
-  Sparkles, 
-  Percent, 
-  ShieldCheck, 
-  Home, 
-  Ticket, 
-  BadgePercent, 
-  Briefcase,
-  Building,
-  PlusCircle
+import {
+  X,
+  Gift,
+  Users,
+  ShieldCheck,
+  PlusCircle,
 } from 'lucide-react';
 
 interface ClubModalProps {
@@ -35,45 +28,81 @@ export const ClubModal: React.FC<ClubModalProps> = ({
 }) => {
   const [selectedSub, setSelectedSub] = useState<string>('todos');
 
+  useEffect(() => {
+    setSelectedSub('todos');
+  }, [type, isOpen]);
+
   if (!isOpen || !type) return null;
 
   const isBeneficio = type === 'beneficio';
 
-  // Subcategories defined by Flávio in Estrutura do APP.docx
   const subcategoriesBeneficio = [
-    { id: 'todos', label: 'Todos' },
-    { id: 'oferta', label: 'Ofertas & Descontos' },
-    { id: 'brinde', label: 'Brindes' },
-    { id: 'home_service', label: 'Home Service' },
-    { id: 'sorteio', label: 'Sorteios' },
-    { id: 'cashback', label: 'Cashback & Fidelidade' },
+    { id: 'desconto', label: 'Desconto' },
+    { id: 'brinde', label: 'Brinde' },
+    { id: 'home_service', label: 'Home' },
+    { id: 'sorteio', label: 'Sorteio' },
+    { id: 'cashback', label: 'Cashback' },
+    { id: 'fidelidade', label: 'Fidelidade' },
   ];
 
   const subcategoriesIndicacao = [
     { id: 'todos', label: 'Todos' },
     { id: 'empresa', label: 'Empresas' },
-    { id: 'profissional', label: 'Profissionais Liberais' },
-    { id: 'morador', label: 'Moradores (Grátis)' },
+    { id: 'profissional', label: 'Profissionais' },
   ];
 
-  // Filter partners
   const filteredPartners = partners.filter((p) => {
     if (isBeneficio) {
-      if (p.folderCategory === 'indicador_morador' || p.folderCategory === 'servicos') return false;
+      if (
+        p.folderCategory === 'indicador_morador' ||
+        p.folderCategory === 'servicos' ||
+        p.mainCategory === 'indicacao'
+      ) {
+        return false;
+      }
       if (selectedSub === 'todos') return true;
-      if (selectedSub === 'oferta') return p.folderCategory === 'ofertas';
-      if (selectedSub === 'brinde') return p.folderCategory === 'brindes';
-      if (selectedSub === 'sorteio') return p.folderCategory === 'sorteios';
-      if (selectedSub === 'cashback') return p.folderCategory === 'cashback';
-      if (selectedSub === 'home_service') return p.subcategory === 'home_service' || p.description.toLowerCase().includes('domicílio') || p.description.toLowerCase().includes('home');
+      if (selectedSub === 'desconto') {
+        return p.subcategory === 'desconto' || (!p.subcategory && p.folderCategory === 'ofertas');
+      }
+      if (selectedSub === 'brinde') {
+        return p.subcategory === 'brinde' || p.folderCategory === 'brindes';
+      }
+      if (selectedSub === 'sorteio') {
+        return p.subcategory === 'sorteio' || p.folderCategory === 'sorteios';
+      }
+      if (selectedSub === 'cashback') {
+        return p.subcategory === 'cashback' || (!p.subcategory && p.folderCategory === 'cashback');
+      }
+      if (selectedSub === 'fidelidade') {
+        return (
+          p.subcategory === 'fidelidade' ||
+          p.description.toLowerCase().includes('fidelidade')
+        );
+      }
+      if (selectedSub === 'home_service') {
+        return (
+          p.subcategory === 'home_service' ||
+          p.description.toLowerCase().includes('domicílio') ||
+          p.description.toLowerCase().includes('home')
+        );
+      }
       return true;
     } else {
-      // Indicações
-      if (p.folderCategory !== 'indicador_morador' && p.folderCategory !== 'servicos') return false;
+      const isIndicacaoItem =
+        p.folderCategory === 'indicador_morador' ||
+        p.folderCategory === 'servicos' ||
+        p.mainCategory === 'indicacao';
+      if (!isIndicacaoItem) return false;
       if (selectedSub === 'todos') return true;
-      if (selectedSub === 'morador') return p.isResident;
-      if (selectedSub === 'empresa') return !p.isResident && p.folderCategory === 'servicos';
-      if (selectedSub === 'profissional') return p.isResident || p.folderCategory === 'indicador_morador';
+      if (selectedSub === 'empresa') {
+        return p.subcategory === 'empresa' || (!p.subcategory && p.folderCategory === 'servicos');
+      }
+      if (selectedSub === 'profissional') {
+        return (
+          p.subcategory === 'profissional' ||
+          (!p.subcategory && (p.folderCategory === 'indicador_morador' || p.isResident))
+        );
+      }
       return true;
     }
   });
@@ -82,10 +111,10 @@ export const ClubModal: React.FC<ClubModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-150">
       <div className="relative w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-slate-100 flex flex-col max-h-[85vh]">
         {/* Header */}
-        <div 
+        <div
           className={`p-4 text-white flex items-center justify-between ${
-            isBeneficio 
-              ? 'bg-gradient-to-r from-orange-500 to-amber-600' 
+            isBeneficio
+              ? 'bg-gradient-to-r from-orange-500 to-amber-600'
               : 'bg-gradient-to-r from-purple-700 to-indigo-800'
           }`}
         >
@@ -98,49 +127,88 @@ export const ClubModal: React.FC<ClubModalProps> = ({
                 Clube de Vantagens
               </span>
               <h3 className="font-black text-sm uppercase tracking-wide text-white">
-                {isBeneficio ? 'Pasta: Benefícios Exclusivos' : 'Pasta: Indicações Locais & Morador'}
+                {isBeneficio ? 'Pasta: Benefícios' : 'Pasta: Indicações'}
               </h3>
             </div>
           </div>
 
           <button
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-white/20 text-white/80 hover:text-white transition-colors"
+            className="p-1.5 rounded-full hover:bg-white/20 text-white/80 hover:text-white transition-colors cursor-pointer"
           >
             <X className="w-5 h-5" />
           </button>
         </div>
 
-        {/* Subcategories Filter Chips */}
-        <div className="px-4 py-2.5 bg-slate-50 border-b border-slate-100 overflow-x-auto flex items-center gap-1.5 no-scrollbar">
-          {(isBeneficio ? subcategoriesBeneficio : subcategoriesIndicacao).map((sub) => {
-            const isSelected = selectedSub === sub.id;
-            return (
-              <button
-                key={sub.id}
-                onClick={() => setSelectedSub(sub.id)}
-                className={`py-1 px-2.5 rounded-full text-[10.5px] font-bold uppercase tracking-wider transition-all whitespace-nowrap cursor-pointer ${
-                  isSelected
-                    ? isBeneficio
+        {/* Subcategories Filter Grid (Fits cleanly inside mobile screen — 3 top + 3 bottom for Benefício) */}
+        <div className="px-3 py-2.5 bg-slate-50 border-b border-slate-100">
+          {isBeneficio ? (
+            <div className="space-y-1.5">
+              <div className="flex items-center justify-between">
+                <button
+                  onClick={() => setSelectedSub('todos')}
+                  className={`py-1 px-3 rounded-full text-[10px] font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                    selectedSub === 'todos'
                       ? 'bg-orange-500 text-white shadow-xs'
-                      : 'bg-purple-700 text-white shadow-xs'
-                    : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
-                }`}
-              >
-                {sub.label}
-              </button>
-            );
-          })}
+                      : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                  }`}
+                >
+                  Todos
+                </button>
+                <span className="text-[10px] font-semibold text-slate-400">
+                  Escolha a categoria
+                </span>
+              </div>
+
+              <div className="grid grid-cols-3 gap-1.5">
+                {subcategoriesBeneficio.map((sub) => {
+                  const isSelected = selectedSub === sub.id;
+                  return (
+                    <button
+                      key={sub.id}
+                      onClick={() => setSelectedSub(sub.id)}
+                      className={`py-1.5 px-2 rounded-xl text-[10.5px] font-bold uppercase tracking-tight transition-all text-center cursor-pointer ${
+                        isSelected
+                          ? 'bg-orange-500 text-white shadow-xs'
+                          : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                      }`}
+                    >
+                      {sub.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          ) : (
+            <div className="grid grid-cols-3 gap-1.5">
+              {subcategoriesIndicacao.map((sub) => {
+                const isSelected = selectedSub === sub.id;
+                return (
+                  <button
+                    key={sub.id}
+                    onClick={() => setSelectedSub(sub.id)}
+                    className={`py-1.5 px-2 rounded-xl text-[10.5px] font-bold uppercase tracking-tight transition-all text-center cursor-pointer ${
+                      isSelected
+                        ? 'bg-purple-700 text-white shadow-xs'
+                        : 'bg-white text-slate-600 border border-slate-200/80 hover:bg-slate-100'
+                    }`}
+                  >
+                    {sub.label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
-        {/* Banner callout for Resident Free Ad if in Indicação */}
+        {/* Banner callout for Resident Ad if in Indicação */}
         {!isBeneficio && (
           <div className="px-4 pt-3">
             <div className="p-2.5 bg-purple-50 border border-purple-200 rounded-xl flex items-center justify-between gap-2">
               <div className="flex items-center gap-2">
                 <ShieldCheck className="w-4 h-4 text-purple-700 shrink-0" />
                 <p className="text-[10px] font-bold text-purple-900 leading-tight">
-                  Morador anuncia 100% grátis nesta seção!
+                  Morador identificado anuncia sem custo nesta seção.
                 </p>
               </div>
               <button
@@ -176,7 +244,7 @@ export const ClubModal: React.FC<ClubModalProps> = ({
               onClose();
               onOpenAdvertise();
             }}
-            className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800"
+            className="flex items-center gap-1.5 text-xs font-bold text-emerald-700 hover:text-emerald-800 cursor-pointer"
           >
             <PlusCircle className="w-4 h-4" />
             <span>Anunciar no Clube</span>
@@ -184,7 +252,7 @@ export const ClubModal: React.FC<ClubModalProps> = ({
 
           <button
             onClick={onClose}
-            className="py-1.5 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl shadow-xs transition-colors"
+            className="py-1.5 px-4 bg-slate-800 hover:bg-slate-900 text-white font-bold text-xs rounded-xl shadow-xs transition-colors cursor-pointer"
           >
             Fechar
           </button>
@@ -193,4 +261,3 @@ export const ClubModal: React.FC<ClubModalProps> = ({
     </div>
   );
 };
-

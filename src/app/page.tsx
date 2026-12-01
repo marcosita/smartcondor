@@ -9,31 +9,29 @@ import { CondoCalendar } from '@/components/condo/CondoCalendar';
 import { ArquivosSection } from '@/components/condo/ArquivosSection';
 import { ClubSection } from '@/components/club/ClubSection';
 import { RotativeBanner } from '@/components/common/RotativeBanner';
-import { BoardSection } from '@/components/condo/BoardSection';
 import { BottomNav } from '@/components/common/BottomNav';
 import { EmergencyModal } from '@/components/modals/EmergencyModal';
 import { AdvertiseModal } from '@/components/modals/AdvertiseModal';
 import { ExpedienteModal } from '@/components/modals/ExpedienteModal';
 import { PresentationModal } from '@/components/modals/PresentationModal';
+import { BoardModal } from '@/components/modals/BoardModal';
 import { PWAInstallPrompt } from '@/components/common/PWAInstallPrompt';
 import { TenantSelectorModal } from '@/components/navigation/TenantSelectorModal';
 import { HamburgerDrawer } from '@/components/navigation/HamburgerDrawer';
 import { AdminDrawer } from '@/components/admin/AdminDrawer';
 import { EventFormModal } from '@/components/admin/EventFormModal';
 import { BeforeAfterFormModal } from '@/components/admin/BeforeAfterFormModal';
-import { ThemeCustomizerModal } from '@/components/theme/ThemeCustomizerModal';
 
 import {
   MOCK_EVENTS,
   MOCK_BEFORE_AFTER,
-  MOCK_PARTNERS,
   MOCK_BOARD,
 } from '@/data/mockData';
 import { CalendarEvent, BeforeAfterItem } from '@/types/tenant';
 import { Sparkles } from 'lucide-react';
 
 export default function HomePage() {
-  const { tenant } = useTenant();
+  const { isPresentationVisible, partners } = useTenant();
 
   // Tab State: Informativo Interno vs Clube de Vantagens
   const [activeTab, setActiveTab] = useState<MainTabType>('condominio');
@@ -44,6 +42,7 @@ export default function HomePage() {
 
   // Modals & Drawers State
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
+  const [isBoardModalOpen, setIsBoardModalOpen] = useState(false);
   const [isExpedienteOpen, setIsExpedienteOpen] = useState(false);
   const [isPresentationOpen, setIsPresentationOpen] = useState(false);
   const [isInstallPWAOpen, setIsInstallPWAOpen] = useState(false);
@@ -53,7 +52,6 @@ export default function HomePage() {
   const [isAdminOpen, setIsAdminOpen] = useState(false);
   const [isAddEventOpen, setIsAddEventOpen] = useState(false);
   const [isAddBeforeAfterOpen, setIsAddBeforeAfterOpen] = useState(false);
-  const [isThemeCustomizerOpen, setIsThemeCustomizerOpen] = useState(false);
 
   // Handlers for adding items via Síndico panel
   const handleAddEvent = (newEvent: CalendarEvent) => {
@@ -80,7 +78,7 @@ export default function HomePage() {
           </div>
         </div>
 
-        {/* Top Header matching APP.pdf */}
+        {/* Top Header */}
         <Header
           onOpenMenu={() => setIsHamburgerOpen(true)}
           activeTab={activeTab}
@@ -88,31 +86,33 @@ export default function HomePage() {
 
         {/* Main Content Area */}
         <div className="flex-1 px-4 py-3 overflow-y-auto">
-          {/* Weather & Exchange Rates Live Widget (discreet) */}
+          {/* Weather & Exchange Rates Live Widget */}
           <WeatherExchangeWidget />
 
-          {/* Quick Pitch Banner for Meeting Presentation */}
-          <button
-            onClick={() => setIsPresentationOpen(true)}
-            className="w-full mb-3 py-2 px-3.5 bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white rounded-2xl shadow-xs flex items-center justify-between text-left transition-all cursor-pointer group"
-          >
-            <div className="flex items-center gap-2">
-              <span className="p-1 rounded-lg bg-white/20 text-amber-300">
-                <Sparkles className="w-3.5 h-3.5" />
-              </span>
-              <div>
-                <span className="text-[11px] font-black uppercase tracking-wider block leading-tight">
-                  Apresentação para o Conselho
+          {/* Quick Pitch Banner for Meeting Presentation (hidden when contract is closed) */}
+          {isPresentationVisible && (
+            <button
+              onClick={() => setIsPresentationOpen(true)}
+              className="w-full mb-3 py-2 px-3.5 bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 hover:from-blue-800 hover:to-indigo-800 text-white rounded-2xl shadow-xs flex items-center justify-between text-left transition-all cursor-pointer group"
+            >
+              <div className="flex items-center gap-2">
+                <span className="p-1 rounded-lg bg-white/20 text-amber-300">
+                  <Sparkles className="w-3.5 h-3.5" />
                 </span>
-                <span className="text-[9.5px] text-blue-100 block">
-                  Slides de proposta, transparência e vantagens
-                </span>
+                <div>
+                  <span className="text-[11px] font-black uppercase tracking-wider block leading-tight">
+                    Apresentação para o Conselho
+                  </span>
+                  <span className="text-[9.5px] text-blue-100 block">
+                    Slides de proposta, transparência e vantagens
+                  </span>
+                </div>
               </div>
-            </div>
-            <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full uppercase tracking-wider group-hover:bg-white group-hover:text-blue-900 transition-colors">
-              Abrir
-            </span>
-          </button>
+              <span className="text-[10px] font-bold bg-white/20 px-2 py-0.5 rounded-full uppercase tracking-wider group-hover:bg-white group-hover:text-blue-900 transition-colors">
+                Abrir
+              </span>
+            </button>
+          )}
 
           {/* Main Segmented Switcher ("INFORMATIVO INTERNO" vs "CLUBE DE VANTAGENS") */}
           <TabNavigation activeTab={activeTab} onChangeTab={setActiveTab} />
@@ -120,37 +120,26 @@ export default function HomePage() {
           {/* TAB 1: INFORMATIVO INTERNO (Calendário, Banners Rotativos, Arquivos: Evento & Patrimônio) */}
           {activeTab === 'condominio' && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              {/* Calendário Interativo Outubro 2026 com 🟢 EVENTO e 🔵 PATRIMÔNIO */}
               <CondoCalendar events={events} />
 
-              {/* Banner Rotativo de Patrocinadores (BZ Seguros, etc.) */}
               <RotativeBanner onOpenAdvertise={() => setIsAdvertiseOpen(true)} />
 
-              {/* Central de ARQUIVOS com [ EVENTO ] e [ PATRIMÔNIO ] */}
-              <ArquivosSection 
+              <ArquivosSection
                 events={events}
                 beforeAfterItems={beforeAfterItems}
               />
-
-              {/* Rodapé Institucional & Conselho */}
-              <BoardSection board={MOCK_BOARD} />
             </div>
           )}
 
-          {/* TAB 2: CLUBE DE VANTAGENS ([ BENEFÍCIO ] e [ INDICAÇÃO ] + WhatsApp Anunciar) */}
+          {/* TAB 2: CLUBE DE VANTAGENS ([ BENEFÍCIO ] e [ INDICAÇÃO ] + Anunciar no App) */}
           {activeTab === 'clube_vantagens' && (
             <div className="space-y-4 animate-in fade-in duration-200">
-              {/* Banner Rotativo de Patrocinadores */}
               <RotativeBanner onOpenAdvertise={() => setIsAdvertiseOpen(true)} />
 
-              {/* Seção de Vantagens: Pastas Benefício e Indicação + Selo + Botão WhatsApp Anunciar */}
               <ClubSection
-                partners={MOCK_PARTNERS}
+                partners={partners}
                 onOpenAdvertise={() => setIsAdvertiseOpen(true)}
               />
-
-              {/* Rodapé Institucional & Conselho */}
-              <BoardSection board={MOCK_BOARD} />
             </div>
           )}
         </div>
@@ -161,7 +150,6 @@ export default function HomePage() {
           onChangeTab={setActiveTab}
           onOpenAdvertise={() => setIsAdvertiseOpen(true)}
           onOpenAdmin={() => setIsAdminOpen(true)}
-          onOpenThemeCustomizer={() => setIsThemeCustomizerOpen(true)}
         />
       </main>
 
@@ -169,11 +157,7 @@ export default function HomePage() {
       <HamburgerDrawer
         isOpen={isHamburgerOpen}
         onClose={() => setIsHamburgerOpen(false)}
-        onOpenBoard={() => {
-          // Scroll or focus board
-          const el = document.getElementById('board-section');
-          if (el) el.scrollIntoView({ behavior: 'smooth' });
-        }}
+        onOpenBoard={() => setIsBoardModalOpen(true)}
         onOpenEmergency={() => setIsEmergencyOpen(true)}
         onOpenAdmin={() => setIsAdminOpen(true)}
         onOpenTenantSelector={() => setIsTenantSelectorOpen(true)}
@@ -182,25 +166,27 @@ export default function HomePage() {
         onOpenInstallPWA={() => setIsInstallPWAOpen(true)}
       />
 
-      {/* PWA Install Prompt Banner & Visual Instructional Modal */}
+      <BoardModal
+        isOpen={isBoardModalOpen}
+        onClose={() => setIsBoardModalOpen(false)}
+        board={MOCK_BOARD}
+      />
+
       <PWAInstallPrompt
         isOpenModal={isInstallPWAOpen}
         onCloseModal={() => setIsInstallPWAOpen(false)}
       />
 
-      {/* Presentation / Pitch Modal */}
       <PresentationModal
         isOpen={isPresentationOpen}
         onClose={() => setIsPresentationOpen(false)}
       />
 
-      {/* Expediente Institucional Modal */}
       <ExpedienteModal
         isOpen={isExpedienteOpen}
         onClose={() => setIsExpedienteOpen(false)}
       />
 
-      {/* Global Interactive Modals */}
       <EmergencyModal
         isOpen={isEmergencyOpen}
         onClose={() => setIsEmergencyOpen(false)}
@@ -233,11 +219,6 @@ export default function HomePage() {
         isOpen={isAddBeforeAfterOpen}
         onClose={() => setIsAddBeforeAfterOpen(false)}
         onAddBeforeAfter={handleAddBeforeAfter}
-      />
-
-      <ThemeCustomizerModal
-        isOpen={isThemeCustomizerOpen}
-        onClose={() => setIsThemeCustomizerOpen(false)}
       />
     </div>
   );

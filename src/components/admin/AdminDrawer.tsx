@@ -32,7 +32,7 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
   onOpenAddEvent,
   onOpenAddBeforeAfter,
 }) => {
-  const { tenant } = useTenant();
+  const { tenant, isPresentationVisible, setTenantPresentationVisible } = useTenant();
 
   // 2FA Security Token simulation
   const [isAuthenticated, setIsAuthenticated] = useState(false);
@@ -206,6 +206,25 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                     className="text-blue-400"
                   >
                     {exchangeWidgetEnabled ? (
+                      <ToggleRight className="w-6 h-6 text-emerald-400" />
+                    ) : (
+                      <ToggleLeft className="w-6 h-6 text-slate-500" />
+                    )}
+                  </button>
+                </div>
+
+                <div className="flex items-center justify-between text-xs pt-2 border-t border-slate-700/50">
+                  <div>
+                    <span className="block">Apresentação para o Conselho</span>
+                    <span className="text-[10px] text-slate-400">
+                      Desative após fechar o contrato
+                    </span>
+                  </div>
+                  <button
+                    onClick={() => setTenantPresentationVisible(tenant.slug, !isPresentationVisible)}
+                    className="text-blue-400 cursor-pointer"
+                  >
+                    {isPresentationVisible ? (
                       <ToggleRight className="w-6 h-6 text-emerald-400" />
                     ) : (
                       <ToggleLeft className="w-6 h-6 text-slate-500" />
