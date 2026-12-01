@@ -1,17 +1,31 @@
 {
-  "name": "SmartCondo — Residencial Damha 1 Araraquara",
+  "name": "Storne Condomínios — Residencial Damha 1",
   "short_name": "Damha 1",
-  "description": "Informativo Digital e Clube de Vantagens do Residencial Damha 1 Araraquara",
+  "description": "Informativo Digital e Clube de Vantagens exclusivo para moradores do Residencial Damha 1 Araraquara",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0084D1",
-  "theme_color": "#0084D1",
+  "background_color": "#002D5A",
+  "theme_color": "#002D5A",
   "orientation": "portrait",
+  "scope": "/",
+  "lang": "pt-BR",
   "icons": [
     {
-      "src": "/favicon.ico",
-      "sizes": "64x64 32x32 24x24 16x16",
-      "type": "image/x-icon"
+      "src": "/icons/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png"
     }
   ]
 }

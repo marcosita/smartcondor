@@ -26,7 +26,7 @@ if [ ! -f "$KEY_FILE" ]; then
 fi
 chmod 600 "$KEY_FILE"
 
-SSH_OPTS="-i $KEY_FILE -p $SERVER_PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o ConnectTimeout=8 -o BatchMode=yes"
+SSH_OPTS="-i $KEY_FILE -p $SERVER_PORT -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null -o IdentitiesOnly=yes -o ConnectTimeout=10 -o BatchMode=yes -o ControlMaster=auto -o ControlPath=/tmp/ssh-storne-%r@%h:%p -o ControlPersist=120s"
 
 # Helper for resilient SSH execution (handles Contabo routing retries)
 run_remote_ssh() {

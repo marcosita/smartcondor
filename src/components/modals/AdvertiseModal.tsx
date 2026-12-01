@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { useTenant } from '../common/ThemeProvider';
 import {
   X,
@@ -11,6 +12,8 @@ import {
   Tag,
   CheckCircle2,
   Sparkles,
+  ShieldCheck,
+  Check
 } from 'lucide-react';
 
 interface AdvertiseModalProps {
@@ -21,30 +24,41 @@ interface AdvertiseModalProps {
 export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose }) => {
   const { tenant } = useTenant();
 
-  const [formType, setFormType] = useState<'morador' | 'empresa_externa'>('morador');
+  // Profile: Morador vs Anunciante (matches WhatsApp para Anunciar.pdf)
+  const [profile, setProfile] = useState<'morador' | 'anunciante'>('morador');
+  const [adType, setAdType] = useState<'gratis' | 'pago'>('gratis');
+  const [adFormat, setAdFormat] = useState<'beneficio_indicacao' | 'banner'>('beneficio_indicacao');
+  const [subType, setSubType] = useState('Desconto');
+  const [period, setPeriod] = useState('3 meses');
+
+  // Form Fields
   const [name, setName] = useState('');
   const [businessName, setBusinessName] = useState('');
-  const [category, setCategory] = useState('Serviços e Consultorias');
+  const [street, setStreet] = useState(''); // Alameda / Rua do morador
   const [phone, setPhone] = useState('');
-  const [lot, setLot] = useState('');
-  const [proposal, setProposal] = useState('');
+  const [details, setDetails] = useState('');
 
   if (!isOpen) return null;
 
   const handleSendToWhatsApp = (e: React.FormEvent) => {
     e.preventDefault();
 
-    const isMorador = formType === 'morador';
-    const message = `*SOLICITAÇÃO DE ANÚNCIO - SMARTCONDO (${tenant.name.toUpperCase()})*
-----------------------------------
-👤 *Nome:* ${name}
-🏢 *Empresa / Serviço:* ${businessName}
-📂 *Categoria:* ${category}
-📱 *Telefone/WhatsApp:* ${phone}
-🏡 *Tipo:* ${isMorador ? `Morador Residencial (Lote: ${lot})` : 'Empresa / Parceiro Externo'}
-🎁 *Proposta / Benefício:* ${proposal || 'Quero negociar tabela de anúncio'}
-----------------------------------
-Enviado através da plataforma: smartcondor.isol.com.br`;
+    const isMorador = profile === 'morador';
+    const isFree = isMorador && adType === 'gratis';
+
+    const message = `*SOLICITAÇÃO DE ANÚNCIO — STORNE CONDOMÍNIOS*
+📍 *Condomínio:* ${tenant.name} (${tenant.city})
+------------------------------------------
+👤 *Perfil:* ${isMorador ? 'Morador do Condomínio' : 'Anunciante Externo / Empresa'}
+📋 *Modalidade:* ${isFree ? 'ANÚNCIO GRÁTIS (Morador)' : `ANÚNCIO PAGO (${period})`}
+🎯 *Formato:* ${adFormat === 'banner' ? 'Banner Rotativo' : `Benefício / Indicação (${subType})`}
+------------------------------------------
+🏷️ *Responsável:* ${name}
+🏢 *Empresa / Atividade:* ${businessName}
+${isMorador ? `🏡 *Alameda / Rua:* ${street || 'Não informado'}\n` : ''}📱 *WhatsApp de Contato:* ${phone}
+📝 *Detalhes do Anúncio:* ${details || 'Solicito contato para envio da arte/condições'}
+------------------------------------------
+Enviado via: www.storne.com.br`;
 
     const cleanNumber = tenant.emergencyContacts.whatsappComercial || '5516999991444';
     const encoded = encodeURIComponent(message);
@@ -53,20 +67,20 @@ Enviado através da plataforma: smartcondor.isol.com.br`;
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-xs animate-in fade-in duration-200">
-      <div className="bg-white text-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl border border-slate-200 max-h-[92vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 bg-slate-950/70 backdrop-blur-xs animate-in fade-in duration-200">
+      <div className="bg-white text-slate-900 w-full max-w-md rounded-3xl p-5 shadow-2xl border border-slate-200 max-h-[90vh] overflow-y-auto">
         {/* Header */}
         <div className="flex items-center justify-between pb-3 border-b border-slate-100 mb-4">
-          <div className="flex items-center gap-2">
-            <div className="w-10 h-10 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shadow-md">
-              <MessageCircle className="w-5 h-5" />
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-[#25D366] text-white flex items-center justify-center shadow-md">
+              <MessageCircle className="w-6 h-6 fill-white" />
             </div>
             <div>
-              <h3 className="font-extrabold text-base text-slate-900 leading-tight">
-                Anuncie para {tenant.residentCount.toLocaleString('pt-BR')} Moradores
+              <h3 className="font-black text-sm uppercase text-slate-900 leading-tight">
+                WhatsApp Para Anunciar
               </h3>
-              <p className="text-xs text-slate-500">
-                Canal oficial de captação do {tenant.name}
+              <p className="text-[10.5px] text-slate-500 font-medium">
+                {tenant.name} — {tenant.residentCount.toLocaleString('pt-BR')} moradores
               </p>
             </div>
           </div>
@@ -78,137 +92,235 @@ Enviado através da plataforma: smartcondor.isol.com.br`;
           </button>
         </div>
 
-        {/* Type Selector (Morador vs Empresa) */}
-        <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl mb-4 text-xs font-bold">
-          <button
-            type="button"
-            onClick={() => setFormType('morador')}
-            className={`py-2 rounded-xl transition-all ${
-              formType === 'morador'
-                ? 'bg-purple-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Sou Morador (Grátis)
-          </button>
+        {/* Profile Switcher matching WhatsApp para Anunciar.pdf */}
+        <div className="mb-4">
+          <label className="text-[10px] font-black uppercase text-slate-500 block mb-1">
+            Como você deseja entrar?
+          </label>
+          <div className="grid grid-cols-2 p-1 bg-slate-100 rounded-2xl text-xs font-black">
+            <button
+              type="button"
+              onClick={() => {
+                setProfile('morador');
+                setAdType('gratis');
+              }}
+              className={`py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                profile === 'morador'
+                  ? 'bg-[#002D5A] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <User className="w-3.5 h-3.5" />
+              <span>Entrar como Morador</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => setFormType('empresa_externa')}
-            className={`py-2 rounded-xl transition-all ${
-              formType === 'empresa_externa'
-                ? 'bg-blue-600 text-white shadow-xs'
-                : 'text-slate-600 hover:text-slate-900'
-            }`}
-          >
-            Empresa Externa / Parceiro
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                setProfile('anunciante');
+                setAdType('pago');
+              }}
+              className={`py-2 px-2 rounded-xl transition-all flex items-center justify-center gap-1.5 ${
+                profile === 'anunciante'
+                  ? 'bg-[#0084D1] text-white shadow-xs'
+                  : 'text-slate-600 hover:text-slate-900'
+              }`}
+            >
+              <Building className="w-3.5 h-3.5" />
+              <span>Entrar como Anunciante</span>
+            </button>
+          </div>
         </div>
 
-        {formType === 'morador' && (
-          <div className="p-3 bg-purple-50 rounded-2xl border border-purple-200 mb-4 text-xs text-purple-900">
-            ⭐ <strong>Regra Comunitária:</strong> O anúncio no <em>Indicador Profissional do Morador</em> é <strong>100% gratuito</strong> para proprietários e residentes do condomínio.
+        {/* Format Selection (Matches PDF exactly) */}
+        {profile === 'morador' ? (
+          <div className="mb-4 space-y-2">
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => setAdType('gratis')}
+                className={`p-2.5 rounded-xl border text-left transition-all ${
+                  adType === 'gratis'
+                    ? 'border-emerald-500 bg-emerald-50 text-emerald-950 font-black ring-2 ring-emerald-500/20'
+                    : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase font-black text-emerald-700">
+                    ANÚNCIO GRÁTIS
+                  </span>
+                  {adType === 'gratis' && <Check className="w-3.5 h-3.5 text-emerald-600" />}
+                </div>
+                <p className="text-[9.5px] text-slate-500 mt-0.5">
+                  Benefício ou Indicação
+                </p>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setAdType('pago');
+                  setAdFormat('banner');
+                }}
+                className={`p-2.5 rounded-xl border text-left transition-all ${
+                  adType === 'pago'
+                    ? 'border-amber-500 bg-amber-50 text-amber-950 font-black ring-2 ring-amber-500/20'
+                    : 'border-slate-200 text-slate-600'
+                }`}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] uppercase font-black text-amber-700">
+                    ANÚNCIO PAGO
+                  </span>
+                  {adType === 'pago' && <Check className="w-3.5 h-3.5 text-amber-600" />}
+                </div>
+                <p className="text-[9.5px] text-slate-500 mt-0.5">
+                  Banner Rotativo
+                </p>
+              </button>
+            </div>
+          </div>
+        ) : (
+          <div className="mb-4 p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900">
+            <p className="font-bold text-[11px] uppercase text-blue-800">
+              Anúncio Comercial Externo
+            </p>
+            <p className="text-[10px] text-blue-700 mt-0.5">
+              Escolha entre veiculação em Banner Rotativo ou Inclusão nas Pastas de Vantagens com planos de 3 meses, 6 meses ou 1 ano.
+            </p>
           </div>
         )}
 
+        {/* Options Selector based on PDF */}
+        <div className="mb-4 space-y-2">
+          {adType === 'gratis' ? (
+            <div>
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+                Selecione o Tipo de Anúncio Grátis:
+              </label>
+              <select
+                value={subType}
+                onChange={(e) => setSubType(e.target.value)}
+                className="w-full text-xs font-semibold p-2.5 rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:border-emerald-500 outline-none"
+              >
+                <optgroup label="Benefício (Oferta ao Condomínio)">
+                  <option value="Desconto">Desconto Exclusivo</option>
+                  <option value="Brinde">Brinde / Compre & Ganhe</option>
+                  <option value="Atendimento Home">Atendimento Home / Domicílio</option>
+                  <option value="Sorteio">Sorteio de Produto/Serviço</option>
+                  <option value="Cashback">Cashback</option>
+                  <option value="Fidelidade">Programa de Fidelidade</option>
+                </optgroup>
+                <optgroup label="Indicação Profissional">
+                  <option value="Profissional Liberal">Profissional Liberal / Autônomo</option>
+                  <option value="Empresa do Morador">Empresa / Negócio Próprio</option>
+                </optgroup>
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+                Plano de Duração do Anúncio:
+              </label>
+              <div className="grid grid-cols-3 gap-1.5 text-xs font-bold">
+                {['3 meses', '6 meses', '1 ano'].map((p) => (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => setPeriod(p)}
+                    className={`py-2 px-1 rounded-xl border text-center transition-all ${
+                      period === p
+                        ? 'border-blue-600 bg-blue-600 text-white shadow-xs'
+                        : 'border-slate-200 bg-slate-50 text-slate-600 hover:bg-slate-100'
+                    }`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Form Fields */}
         <form onSubmit={handleSendToWhatsApp} className="space-y-3">
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
-              Seu Nome Completo
+            <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+              Nome do Responsável:
             </label>
             <input
               type="text"
               required
-              placeholder="Ex: Dr. Marcelo Silva"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+              placeholder="Ex: Carlos Silva"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none"
             />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
-              Nome da Empresa / Profissão
+            <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+              Empresa, Profissão ou Segmento:
             </label>
             <input
               type="text"
               required
-              placeholder="Ex: Silva Arquitetura & Reformas"
               value={businessName}
               onChange={(e) => setBusinessName(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+              placeholder="Ex: Silva Seguros / Fisioterapeuta / Padaria Artesanal"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none"
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
+          {profile === 'morador' && (
             <div>
-              <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                WhatsApp de Contato
+              <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+                Alameda / Rua no Condomínio:
               </label>
               <input
                 type="text"
                 required
-                placeholder="(16) 99999-0000"
-                value={phone}
-                onChange={(e) => setPhone(e.target.value)}
-                className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+                value={street}
+                onChange={(e) => setStreet(e.target.value)}
+                placeholder="Ex: Alameda das Magnólias, Lote 14"
+                className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none"
               />
             </div>
+          )}
 
-            {formType === 'morador' ? (
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                  Seu Lote / Alameda
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Lote 142 - Acácias"
-                  value={lot}
-                  onChange={(e) => setLot(e.target.value)}
-                  className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-purple-500 focus:outline-hidden"
-                />
-              </div>
-            ) : (
-              <div>
-                <label className="text-[11px] font-bold text-slate-700 block mb-1">
-                  Pasta de Interesse
-                </label>
-                <select
-                  value={category}
-                  onChange={(e) => setCategory(e.target.value)}
-                  className="w-full px-2 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-blue-500 focus:outline-hidden"
-                >
-                  <option>Ofertas & Descontos</option>
-                  <option>Brindes (Compre e Ganhe)</option>
-                  <option>Sorteios Promocionais</option>
-                  <option>Cashback Comunitário</option>
-                  <option>Serviços Homologados</option>
-                  <option>Banner Principal de Topo</option>
-                </select>
-              </div>
-            )}
+          <div>
+            <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+              WhatsApp para Contato:
+            </label>
+            <input
+              type="tel"
+              required
+              value={phone}
+              onChange={(e) => setPhone(e.target.value)}
+              placeholder="Ex: (16) 99777-1234"
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none"
+            />
           </div>
 
           <div>
-            <label className="text-[11px] font-bold text-slate-700 block mb-1">
-              Descreva seu Serviço ou Oferta Exclusiva
+            <label className="text-[10.5px] font-bold text-slate-700 block mb-1">
+              Descrição do Anúncio ou Mensagem:
             </label>
             <textarea
-              rows={3}
-              placeholder="Ex: Ofereço 15% de desconto para moradores em consultoria e projetos..."
-              value={proposal}
-              onChange={(e) => setProposal(e.target.value)}
-              className="w-full px-3 py-2 text-xs bg-slate-50 border border-slate-200 rounded-xl focus:ring-2 focus:ring-emerald-500 focus:outline-hidden"
+              rows={2}
+              value={details}
+              onChange={(e) => setDetails(e.target.value)}
+              placeholder="Descreva o que deseja divulgar..."
+              className="w-full text-xs p-2.5 rounded-xl border border-slate-200 focus:border-blue-500 outline-none resize-none"
             />
           </div>
 
           <button
             type="submit"
-            className="w-full py-3 px-4 rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs uppercase tracking-wider transition-all shadow-md flex items-center justify-center gap-2 mt-4"
+            className="w-full py-3 px-4 rounded-xl bg-[#25D366] hover:bg-[#20bd5a] text-white font-black text-xs uppercase tracking-wider shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 cursor-pointer mt-4"
           >
             <MessageCircle className="w-4 h-4 fill-white" />
-            <span>Enviar Solicitação via WhatsApp</span>
+            <span>Enviar Pedido no WhatsApp</span>
           </button>
         </form>
       </div>

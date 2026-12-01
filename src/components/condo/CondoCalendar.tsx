@@ -99,19 +99,16 @@ export const CondoCalendar: React.FC<CondoCalendarProps> = ({ events }) => {
           const dayNum = idx + 1;
           const event = getEventForDay(dayNum);
 
-          // Determine pill color style based on event type
+          // Determine pill color style based on event type (2 categories matching mockup)
           let badgeStyle = 'text-slate-800 hover:bg-slate-100';
 
           if (event) {
             if (event.type === 'evento') {
-              // 🔵 Blue Pill matching mockup
-              badgeStyle = 'bg-[#0084D1] text-white font-black shadow-xs shadow-blue-200 transform scale-105';
-            } else if (event.type === 'acao' || event.type === 'obra') {
-              // 🟢 Green Pill matching mockup
+              // 🟢 Green Pill matching APP.pdf mockup
               badgeStyle = 'bg-[#00B050] text-white font-black shadow-xs shadow-emerald-200 transform scale-105';
-            } else if (event.type === 'assembleia') {
-              // 🟡 Yellow / Gold Pill matching mockup
-              badgeStyle = 'bg-[#FBB03B] text-slate-900 font-black shadow-xs shadow-amber-200 transform scale-105';
+            } else {
+              // 🔵 Blue Pill matching APP.pdf mockup for PATRIMÔNIO / Obras
+              badgeStyle = 'bg-[#0084D1] text-white font-black shadow-xs shadow-blue-200 transform scale-105';
             }
           }
 
@@ -130,21 +127,16 @@ export const CondoCalendar: React.FC<CondoCalendarProps> = ({ events }) => {
         })}
       </div>
 
-      {/* Legend matching Mockup */}
-      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-3 text-[10px] font-bold">
-        <div className="flex items-center gap-1.5 text-slate-700">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#0084D1]" />
-          <span>Eventos</span>
+      {/* Legend matching APP.pdf Mockup: 🟢 EVENTO and 🔵 PATRIMÔNIO */}
+      <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-center gap-6 text-[11px] font-black uppercase tracking-wider">
+        <div className="flex items-center gap-2 text-slate-800">
+          <span className="w-3 h-3 rounded-full bg-[#00B050] shadow-xs" />
+          <span>EVENTO</span>
         </div>
 
-        <div className="flex items-center gap-1.5 text-slate-700">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#00B050]" />
-          <span>Ações/Obras</span>
-        </div>
-
-        <div className="flex items-center gap-1.5 text-slate-700">
-          <span className="w-2.5 h-2.5 rounded-full bg-[#FBB03B]" />
-          <span>Assembleias/Avisos</span>
+        <div className="flex items-center gap-2 text-slate-800">
+          <span className="w-3 h-3 rounded-full bg-[#0084D1] shadow-xs" />
+          <span>PATRIMÔNIO</span>
         </div>
       </div>
 

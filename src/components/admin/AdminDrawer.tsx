@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import { useTenant } from '../common/ThemeProvider';
 import {
   X,
@@ -15,6 +16,7 @@ import {
   ToggleRight,
   CheckCircle2,
   Lock,
+  ExternalLink,
 } from 'lucide-react';
 
 interface AdminDrawerProps {
@@ -166,6 +168,15 @@ export const AdminDrawer: React.FC<AdminDrawerProps> = ({
                     <div className="text-[10px] text-slate-400">Fotos e custos de obras</div>
                   </button>
                 </div>
+
+                <Link
+                  href="/admin"
+                  onClick={onClose}
+                  className="w-full mt-2.5 py-2 px-3 bg-blue-600/30 hover:bg-blue-600/50 border border-blue-500/50 rounded-xl text-xs font-bold text-blue-200 flex items-center justify-between transition-colors"
+                >
+                  <span>Abrir Painel Administrativo Completo</span>
+                  <ExternalLink className="w-3.5 h-3.5" />
+                </Link>
               </div>
 
               {/* Widgets Management */}

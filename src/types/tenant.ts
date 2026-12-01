@@ -1,16 +1,32 @@
-export type EventType = 'evento' | 'acao' | 'obra' | 'assembleia';
+export type EventType = 'evento' | 'patrimonio' | 'acao' | 'obra' | 'assembleia';
+
+export type EventSubcategory =
+  | 'comemorativo'
+  | 'gastronomico'
+  | 'treinamento'
+  | 'beneficente'
+  | 'esportivo'
+  | 'cultural';
+
+export type PatrimonioSubcategory =
+  | 'manutencao'
+  | 'reforma'
+  | 'construcao'
+  | 'aquisicao';
 
 export interface CalendarEvent {
   id: string;
   tenantId: string;
   title: string;
   type: EventType;
+  subcategory?: EventSubcategory | PatrimonioSubcategory;
   date: string; // YYYY-MM-DD
   time?: string;
   location?: string;
   description: string;
   organizer?: string;
   status?: 'agendado' | 'em_andamento' | 'concluido';
+  imageUrl?: string;
   attachments?: { name: string; url: string }[];
 }
 
@@ -19,6 +35,7 @@ export interface BeforeAfterItem {
   tenantId: string;
   title: string;
   category: string;
+  subcategory?: PatrimonioSubcategory;
   description: string;
   beforeImageUrl: string;
   afterImageUrl: string;
@@ -28,9 +45,29 @@ export interface BeforeAfterItem {
   durationDays: number;
   detailedReport?: string;
   benefitsList?: string[];
+  pdfUrl?: string;
+  videoUrl?: string;
 }
 
+export type MainFolderType = 'beneficio' | 'indicacao';
+
+export type AdvantageSubcategory =
+  // Benefícios:
+  | 'desconto'
+  | 'brinde'
+  | 'home_service'
+  | 'sorteio'
+  | 'exclusivo'
+  | 'cashback'
+  | 'fidelidade'
+  // Indicações:
+  | 'empresa'
+  | 'profissional'
+  | 'morador';
+
 export type FolderCategory = 
+  | 'beneficio'
+  | 'indicacao'
   | 'ofertas'
   | 'brindes'
   | 'sorteios'
@@ -46,12 +83,19 @@ export interface AdvantageFolder {
   bgGradient: string;
   icon: string;
   count: number;
+  subcategories?: {
+    id: AdvantageSubcategory;
+    name: string;
+    description: string;
+  }[];
 }
 
 export interface AdvantagePartner {
   id: string;
   tenantId: string;
   folderCategory: FolderCategory;
+  mainCategory?: MainFolderType;
+  subcategory?: AdvantageSubcategory;
   name: string;
   businessName: string;
   description: string;
@@ -63,6 +107,7 @@ export interface AdvantagePartner {
   website?: string;
   imageUrl: string;
   isResident: boolean;
+  residentStreet?: string; // Alameda / Rua do morador
   residentLot?: string;
   rating?: number;
   validUntil?: string;
