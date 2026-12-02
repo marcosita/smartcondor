@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
 import { useTenant } from '../common/ThemeProvider';
-import { Menu, User, LogOut, ShieldCheck, UserCheck } from 'lucide-react';
+import { Menu, User, LogOut, ShieldCheck, UserCheck, BarChart3 } from 'lucide-react';
 
 interface HeaderProps {
   onOpenMenu: () => void;
@@ -12,7 +12,7 @@ interface HeaderProps {
 }
 
 export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condominio' }) => {
-  const { tenant, userSession, setUserSession } = useTenant();
+  const { tenant, userSession, setUserSession, logout } = useTenant();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   const renderCondoTitle = () => {
@@ -69,7 +69,22 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
     }
   };
 
-  const handleQuickDemoResident = () => {
+  const handleQuickDemoResident = async () => {
+    try {
+      const res = await fetch('/api/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ mode: 'morador_demo', tenantSlug: tenant.slug }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.user) {
+          setUserSession(data.user);
+          setIsUserMenuOpen(false);
+          return;
+        }
+      }
+    } catch {}
     setUserSession({
       name: 'Marcos Lima',
       role: 'morador',
@@ -165,10 +180,21 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
                     </Link>
                   )}
 
+                  {(userSession.role === 'anunciante' || userSession.role === 'storne_master') && (
+                    <Link
+                      href="/anunciante"
+                      onClick={() => setIsUserMenuOpen(false)}
+                      className="w-full py-1.5 px-2.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 text-[11px] font-bold flex items-center gap-1.5 transition-colors"
+                    >
+                      <BarChart3 className="w-3.5 h-3.5" />
+                      <span>Estatísticas de Anúncios</span>
+                    </Link>
+                  )}
+
                   <button
                     type="button"
-                    onClick={() => {
-                      setUserSession(null);
+                    onClick={async () => {
+                      await logout();
                       setIsUserMenuOpen(false);
                     }}
                     className="w-full py-1.5 px-2.5 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-700 hover:text-red-700 text-[11px] font-bold flex items-center gap-1.5 transition-colors cursor-pointer"
@@ -203,7 +229,7 @@ export const Header: React.FC<HeaderProps> = ({ onOpenMenu, activeTab = 'condomi
                     className="w-full py-2 px-2.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 text-[11px] font-bold flex items-center gap-1.5 transition-colors border border-blue-200"
                   >
                     <ShieldCheck className="w-3.5 h-3.5" />
-                    <span>Login Síndico / Storne</span>
+                    <span>Login Síndico / Anunciante / Storne</span>
                   </Link>
                 </div>
               )}

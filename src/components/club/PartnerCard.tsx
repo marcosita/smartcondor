@@ -1,11 +1,17 @@
 'use client';
 
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AdvantagePartner, PartnerContactOption } from '@/types/tenant';
+import { useTenant } from '../common/ThemeProvider';
+import { trackAdEvent } from '@/lib/metricsClient';
 import {
   ArrowRight,
   ExternalLink,
+  FileText,
   Home,
+  Mail,
+  MessageCircle,
+  Phone,
   ShieldCheck,
   Star,
   X,
@@ -25,7 +31,32 @@ const CONTACT_PRIORITY: Record<PartnerContactOption['type'], number> = {
 };
 
 export const PartnerCard: React.FC<PartnerCardProps> = ({ partner, categoryLabel }) => {
+  const { tenant } = useTenant();
+  const cardRef = useRef<HTMLElement | null>(null);
   const [flyerPreview, setFlyerPreview] = useState<PartnerContactOption | null>(null);
+
+  useEffect(() => {
+    const el = cardRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    let tracked = false;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        if (!tracked && entries.some((entry) => entry.isIntersecting)) {
+          tracked = true;
+          trackAdEvent({
+            tenantSlug: tenant.slug,
+            adType: 'partner',
+            adId: partner.id,
+            eventType: 'impression',
+          });
+          obs.disconnect();
+        }
+      },
+      { threshold: 0.5 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, [partner.id, tenant.slug]);
 
   const effectiveContacts = useMemo<PartnerContactOption[]>(
     () =>
@@ -46,6 +77,21 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({ partner, categoryLabel
   );
 
   const handleAction = (option: PartnerContactOption) => {
+    const channelEventMap = {
+      whatsapp: 'click_whatsapp',
+      phone: 'click_phone',
+      email: 'click_email',
+      menu_link: 'click_menu',
+      flyer_file: 'click_flyer',
+    } as const;
+
+    trackAdEvent({
+      tenantSlug: tenant.slug,
+      adType: 'partner',
+      adId: partner.id,
+      eventType: channelEventMap[option.type],
+    });
+
     switch (option.type) {
       case 'whatsapp': {
         const cleanPhone = option.value.replace(/\D/g, '');
@@ -87,7 +133,10 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({ partner, categoryLabel
 
   return (
     <>
-      <article className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-emerald-200 hover:shadow-md">
+      <article
+        ref={cardRef}
+        className="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-sm transition hover:border-emerald-200 hover:shadow-md"
+      >
         <div className="grid grid-cols-[7.25rem_minmax(0,1fr)] gap-3 p-3">
           <div className="relative min-h-28 overflow-hidden rounded-xl bg-slate-100">
             <img
@@ -145,15 +194,64 @@ export const PartnerCard: React.FC<PartnerCardProps> = ({ partner, categoryLabel
         </div>
 
         <div className="border-t border-slate-100 p-2.5">
-          <button
-            type="button"
-            disabled={!primaryContact}
-            onClick={() => primaryContact && handleAction(primaryContact)}
-            className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 motion-reduce:transform-none"
-          >
-            {primaryContact ? 'Aproveitar vantagem' : 'Contato indisponível'}
-            {primaryContact && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
-          </button>
+          {effectiveContacts.length > 1 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {effectiveContacts.map((option, idx) => {
+                const label =
+                  option.label ||
+                  (option.type === 'whatsapp'
+                    ? 'WhatsApp'
+                    : option.type === 'phone'
+                      ? 'Telefone'
+                      : option.type === 'email'
+                        ? 'E-mail'
+                        : option.type === 'menu_link'
+                          ? 'Cardápio / Site'
+                          : 'Folheto');
+                const Icon =
+                  option.type === 'whatsapp'
+                    ? MessageCircle
+                    : option.type === 'phone'
+                      ? Phone
+                      : option.type === 'email'
+                        ? Mail
+                        : option.type === 'menu_link'
+                          ? ExternalLink
+                          : FileText;
+                const colorClass =
+                  option.type === 'whatsapp'
+                    ? 'bg-emerald-700 hover:bg-emerald-800 text-white'
+                    : option.type === 'phone'
+                      ? 'bg-sky-700 hover:bg-sky-800 text-white'
+                      : option.type === 'email'
+                        ? 'bg-indigo-700 hover:bg-indigo-800 text-white'
+                        : option.type === 'menu_link'
+                          ? 'bg-[#002D5A] hover:bg-[#004285] text-white'
+                          : 'bg-amber-400 hover:bg-amber-500 text-slate-950';
+                return (
+                  <button
+                    key={idx}
+                    type="button"
+                    onClick={() => handleAction(option)}
+                    className={`flex min-h-10 flex-1 min-w-[46%] items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-black transition cursor-pointer ${colorClass}`}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{label}</span>
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <button
+              type="button"
+              disabled={!primaryContact}
+              onClick={() => primaryContact && handleAction(primaryContact)}
+              className="flex min-h-11 w-full items-center justify-center gap-2 rounded-xl bg-emerald-700 px-4 text-sm font-black text-white transition hover:bg-emerald-800 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-emerald-200 active:scale-[0.99] disabled:cursor-not-allowed disabled:bg-slate-300 disabled:text-slate-600 motion-reduce:transform-none cursor-pointer"
+            >
+              {primaryContact ? primaryContact.label || 'Aproveitar vantagem' : 'Contato indisponível'}
+              {primaryContact && <ArrowRight className="h-4 w-4" aria-hidden="true" />}
+            </button>
+          )}
         </div>
       </article>
 

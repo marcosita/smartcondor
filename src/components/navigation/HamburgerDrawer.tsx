@@ -14,7 +14,8 @@ import {
   Building2,
   ExternalLink,
   Presentation,
-  Sparkles
+  Sparkles,
+  BarChart3
 } from 'lucide-react';
 
 interface HamburgerDrawerProps {
@@ -40,7 +41,7 @@ export const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({
   onOpenInstallPWA,
   onOpenTenantSelector,
 }) => {
-  const { tenant, isPresentationVisible, userSession, setUserSession } = useTenant();
+  const { tenant, isPresentationVisible, userSession, logout } = useTenant();
 
   if (!isOpen) return null;
 
@@ -106,7 +107,9 @@ export const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({
             {userSession ? (
               <button
                 type="button"
-                onClick={() => setUserSession(null)}
+                onClick={async () => {
+                  await logout();
+                }}
                 className="text-[9.5px] bg-slate-200 hover:bg-red-100 text-slate-700 hover:text-red-700 font-bold px-2 py-0.5 rounded-full cursor-pointer transition-colors"
               >
                 Sair
@@ -206,12 +209,28 @@ export const HamburgerDrawer: React.FC<HamburgerDrawerProps> = ({
             >
               <div className="flex items-center gap-3">
                 <Shield className="w-4 h-4 text-blue-600" />
-                <span>Login Síndico / Storne</span>
+                <span>Login Síndico / Anunciante / Storne</span>
               </div>
               <span className="text-[9px] bg-blue-600 text-white font-extrabold px-1.5 py-0.5 rounded-md">
                 Acesso
               </span>
             </Link>
+
+            {(userSession?.role === 'anunciante' || userSession?.role === 'storne_master') && (
+              <Link
+                href="/anunciante"
+                onClick={onClose}
+                className="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-left text-xs font-bold text-emerald-800 bg-emerald-50/70 hover:bg-emerald-100 transition-colors border border-emerald-200/60"
+              >
+                <div className="flex items-center gap-3">
+                  <BarChart3 className="w-4 h-4 text-emerald-600" />
+                  <span>Estatísticas do Anunciante</span>
+                </div>
+                <span className="text-[9px] bg-emerald-600 text-white font-extrabold px-1.5 py-0.5 rounded-md">
+                  Métricas
+                </span>
+              </Link>
+            )}
 
             <button
               onClick={() => {

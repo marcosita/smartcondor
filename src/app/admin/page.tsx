@@ -42,14 +42,14 @@ import {
 import { EventFormModal } from '@/components/admin/EventFormModal';
 import { BeforeAfterFormModal } from '@/components/admin/BeforeAfterFormModal';
 import { PartnerFormModal } from '@/components/admin/PartnerFormModal';
-import { MOCK_EVENTS, MOCK_BEFORE_AFTER } from '@/data/mockData';
+import { MetricsDashboardView } from '@/components/metrics/MetricsDashboardView';
 import {
   CalendarEvent,
   BeforeAfterItem,
   AdvantagePartner,
   AdPlanPriceEntry,
 } from '@/types/tenant';
-import { TENANTS, BANNER_SPEC } from '@/config/tenants';
+import { BANNER_SPEC } from '@/config/tenants';
 
 export default function AdminPage() {
   const router = useRouter();
@@ -63,19 +63,24 @@ export default function AdminPage() {
     updateAdPricing,
     adOccurrences,
     updateAdOccurrenceStatus,
+    events,
+    saveEvent,
+    deleteEvent,
+    beforeAfterItems,
+    saveBeforeAfter,
+    deleteBeforeAfter,
     partners,
     savePartner,
     deletePartner,
+    userSession,
+    logout,
   } = useTenant();
 
-  const [authRole, setAuthRole] = useState<'sindico' | 'storne_master'>('sindico');
+  const authRole =
+    userSession?.role === 'storne_master' ? 'storne_master' : 'sindico';
   const [activeTab, setActiveTab] = useState<
     'eventos' | 'arquivos' | 'clube' | 'config' | 'metricas'
   >('eventos');
-
-  // Dynamic Lists State
-  const [events, setEvents] = useState<CalendarEvent[]>(MOCK_EVENTS);
-  const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterItem[]>(MOCK_BEFORE_AFTER);
 
   // New Plan Form State (Banner & Club)
   const [newBannerLabel, setNewBannerLabel] = useState('');
@@ -100,23 +105,13 @@ export default function AdminPage() {
   const [editingPartner, setEditingPartner] = useState<AdvantagePartner | null>(null);
 
   useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const savedRole = localStorage.getItem('smartcondo_auth_role');
-      if (savedRole === 'storne_master' || savedRole === 'sindico') {
-        setAuthRole(savedRole);
-      }
-      const savedTenant = localStorage.getItem('smartcondo_auth_tenant');
-      if (savedTenant && TENANTS[savedTenant]) {
-        setTenantSlug(savedTenant);
-      }
+    if (userSession?.tenantSlug) {
+      setTenantSlug(userSession.tenantSlug);
     }
-  }, [setTenantSlug]);
+  }, [userSession?.tenantSlug, setTenantSlug]);
 
-  const handleLogout = () => {
-    if (typeof window !== 'undefined') {
-      localStorage.removeItem('smartcondo_auth_role');
-      localStorage.removeItem('smartcondo_auth_tenant');
-    }
+  const handleLogout = async () => {
+    await logout();
     router.push('/login');
   };
 
@@ -132,18 +127,11 @@ export default function AdminPage() {
   };
 
   const handleSaveEvent = (savedEvent: CalendarEvent) => {
-    setEvents((prev) => {
-      const exists = prev.some((e) => e.id === savedEvent.id);
-      if (exists) {
-        return prev.map((e) => (e.id === savedEvent.id ? savedEvent : e));
-      } else {
-        return [savedEvent, ...prev];
-      }
-    });
+    saveEvent(savedEvent);
   };
 
   const handleDeleteEvent = (id: string) => {
-    setEvents((prev) => prev.filter((e) => e.id !== id));
+    deleteEvent(id);
   };
 
   // Before & After handlers
@@ -158,18 +146,11 @@ export default function AdminPage() {
   };
 
   const handleSaveBeforeAfter = (savedItem: BeforeAfterItem) => {
-    setBeforeAfterItems((prev) => {
-      const exists = prev.some((b) => b.id === savedItem.id);
-      if (exists) {
-        return prev.map((b) => (b.id === savedItem.id ? savedItem : b));
-      } else {
-        return [savedItem, ...prev];
-      }
-    });
+    saveBeforeAfter(savedItem);
   };
 
   const handleDeleteBeforeAfter = (id: string) => {
-    setBeforeAfterItems((prev) => prev.filter((b) => b.id !== id));
+    deleteBeforeAfter(id);
   };
 
   // Partner handlers (CRUD)
@@ -1124,14 +1105,29 @@ export default function AdminPage() {
         {/* Tab 5: Métricas */}
         {activeTab === 'metricas' && (
           <div className="space-y-4">
-            <div>
-              <h3 className="font-black text-base text-[#002D5A] leading-tight">
-                Auditoria & Conformidade Storne
-              </h3>
-              <p className="text-xs text-slate-500">
-                Relatório de engajamento comunitário e infraestrutura
-              </p>
+            <div className="flex items-center justify-between flex-wrap gap-2">
+              <div>
+                <h3 className="font-black text-base text-[#002D5A] leading-tight">
+                  Métricas Reais de Acesso & Auditoria
+                </h3>
+                <p className="text-xs text-slate-500">
+                  Impressões visíveis, cliques por canal e CTR coletados no PostgreSQL (100% LGPD)
+                </p>
+              </div>
+              <Link
+                href="/anunciante"
+                className="py-2 px-3.5 rounded-xl bg-[#002D5A] hover:bg-[#004285] text-white font-black text-xs flex items-center gap-1.5 shadow-xs"
+              >
+                <ExternalLink className="w-3.5 h-3.5" />
+                <span>Abrir Relatório Imprimível (/anunciante)</span>
+              </Link>
             </div>
+
+            <MetricsDashboardView
+              availableTenants={availableTenants}
+              allowTenantFilter={authRole === 'storne_master'}
+              defaultTenantFilter={authRole === 'storne_master' ? 'todos' : tenant.slug}
+            />
 
             <div className="p-5 bg-white rounded-2xl border border-slate-200/90 shadow-xs space-y-3">
               <div className="flex items-center justify-between text-xs">
@@ -1141,16 +1137,12 @@ export default function AdminPage() {
                 </span>
               </div>
               <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
-                <span className="font-bold text-slate-700">Certificado SSL / Criptografia</span>
-                <span className="text-emerald-700 font-bold">TLS 1.3 / HSTS Ativo</span>
+                <span className="font-bold text-slate-700">Banco de Dados</span>
+                <span className="text-emerald-700 font-bold">PostgreSQL Local VPS (Isolado)</span>
               </div>
               <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
                 <span className="font-bold text-slate-700">Conformidade LGPD</span>
-                <span className="text-blue-700 font-bold">Protegido • Sem Cookies Invasivos</span>
-              </div>
-              <div className="flex items-center justify-between text-xs pt-2.5 border-t border-slate-100">
-                <span className="font-bold text-slate-700">Modo White-Label</span>
-                <span className="text-amber-700 font-bold">Personalizado por Condomínio</span>
+                <span className="text-blue-700 font-bold">Hash Diário Anônimo • Sem Cookies Invasivos</span>
               </div>
             </div>
           </div>

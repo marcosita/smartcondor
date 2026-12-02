@@ -73,7 +73,6 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
     availableTenants,
     adPricing,
     addAdOccurrence,
-    savePartner,
     userSession,
   } = useTenant();
 
@@ -129,6 +128,8 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
   // Step 5: Pós-venda / Ocorrência gerada
   const [lastOccurrence, setLastOccurrence] = useState<AdSubmissionOccurrence | null>(null);
   const [stepError, setStepError] = useState('');
+  const [isUploading, setIsUploading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -185,7 +186,7 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
     }
   };
 
-  const handleArtFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleArtFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     setArtError('');
     setArtWarning('');
@@ -209,12 +210,10 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
       }
     }
 
+    // Read local dimensions for validation warning
     const reader = new FileReader();
     reader.onload = () => {
       const dataUrl = String(reader.result || '');
-      setArtPreviewUrl(dataUrl);
-      setArtFileName(file.name);
-
       if (file.type.startsWith('image/')) {
         const img = new window.Image();
         img.onload = () => {
@@ -230,25 +229,59 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
         };
         img.src = dataUrl;
       }
+      setArtPreviewUrl((prev) => prev || dataUrl);
     };
     reader.readAsDataURL(file);
+
+    // Upload permanently to server disk
+    setIsUploading(true);
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('kind', adFormat === 'banner' ? 'banner' : 'partner');
+      const res = await fetch('/api/uploads', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) {
+        setArtError(data.error || 'Erro ao enviar arquivo para o servidor.');
+      } else {
+        setArtPreviewUrl(data.url);
+        setArtFileName(data.fileName || file.name);
+      }
+    } catch {
+      setArtError('Falha ao enviar arte para o servidor.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
-  const handleFlyerUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFlyerUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
-    if (file.size > 3 * 1024 * 1024) {
-      setStepError('O folheto/panfleto deve ter no máximo 3 MB.');
+    if (file.size > 5 * 1024 * 1024) {
+      setStepError('O folheto/panfleto deve ter no máximo 5 MB.');
       return;
     }
-    const reader = new FileReader();
-    reader.onload = () => {
-      setChanFlyerUrl(String(reader.result || ''));
-      setChanFlyerFileName(file.name);
-      setChanFlyerMime(file.type || 'application/octet-stream');
-      setStepError('');
-    };
-    reader.readAsDataURL(file);
+
+    setIsUploading(true);
+    setStepError('');
+    try {
+      const form = new FormData();
+      form.append('file', file);
+      form.append('kind', 'flyer');
+      const res = await fetch('/api/uploads', { method: 'POST', body: form });
+      const data = await res.json();
+      if (!res.ok) {
+        setStepError(data.error || 'Erro ao enviar folheto.');
+      } else {
+        setChanFlyerUrl(data.url);
+        setChanFlyerFileName(data.fileName || file.name);
+        setChanFlyerMime(data.mimeType || file.type || 'application/octet-stream');
+      }
+    } catch {
+      setStepError('Falha ao enviar folheto para o servidor.');
+    } finally {
+      setIsUploading(false);
+    }
   };
 
   const buildContactOptions = (): PartnerContactOption[] => {
@@ -343,7 +376,7 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
     }
   };
 
-  const handleFinalizeSubmission = () => {
+  const handleFinalizeSubmission = async () => {
     setStepError('');
     if (!isFree && (paymentMethod === 'credito' || paymentMethod === 'debito')) {
       if (!cardHolder.trim() || cardLast4.trim().length < 4) {
@@ -352,73 +385,45 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
       }
     }
 
-    const now = new Date();
-    const expires = addMonths(now, planMonths);
-    const protocol = `STR-${now.getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
-    const contacts = buildContactOptions();
+    setIsSubmitting(true);
+    try {
+      const now = new Date();
+      const expires = addMonths(now, planMonths);
+      const protocol = `STR-${now.getFullYear()}-${String(Math.floor(1000 + Math.random() * 9000))}`;
+      const contacts = buildContactOptions();
 
-    const occurrence: AdSubmissionOccurrence = {
-      id: `occ-${Date.now()}`,
-      protocol,
-      createdAt: formatDateBR(now),
-      expiresAt: formatDateBR(expires),
-      status: isFree ? 'ativo' : 'ativo',
-      profile,
-      tenantSlug: targetTenant.slug,
-      tenantName: targetTenant.name,
-      adFormat,
-      subcategory: adFormat === 'banner' ? 'banner' : subcategory,
-      planLabel,
-      months: planMonths,
-      amount: totalAmount,
-      paymentMethod: isFree ? 'gratis' : paymentMethod,
-      advertiserName: advertiserName.trim(),
-      businessName: businessName.trim(),
-      documentCpfCnpj: documentCpfCnpj.trim() || undefined,
-      residentStreet: profile === 'morador' ? residentStreet.trim() : undefined,
-      contactOptions: contacts,
-      description: description.trim() || undefined,
-      artFileName: artFileName || undefined,
-      artPreviewUrl: artPreviewUrl || undefined,
-    };
-
-    addAdOccurrence(occurrence);
-
-    // Publish Club cards directly into the active Clube de Vantagens state
-    if (adFormat !== 'banner') {
-      const subObj =
-        adFormat === 'beneficio'
-          ? BENEFICIO_SUBS.find((s) => s.id === subcategory) || BENEFICIO_SUBS[0]
-          : INDICACAO_SUBS.find((s) => s.id === subcategory) || INDICACAO_SUBS[0];
-
-      const newPartner: AdvantagePartner = {
-        id: `part-${Date.now()}`,
-        tenantId: targetTenant.id,
-        folderCategory: subObj.folder,
-        mainCategory: adFormat,
-        subcategory: subObj.id,
-        name: businessName.trim(),
-        businessName: advertiserName.trim(),
-        description: description.trim(),
-        discountBadge: discountBadge.trim() || (isFree ? 'Morador Verificado' : 'Parceiro Oficial'),
-        phone: (chanPhone || chanWhatsapp || contactPhone).trim() || undefined,
-        email: (chanEmail || contactEmail).trim() || undefined,
-        whatsappMessage: `Olá! Sou morador do ${targetTenant.name} e vi o anúncio no Clube de Vantagens.`,
-        contactOptions: contacts,
-        imageUrl:
-          artPreviewUrl ||
-          'https://images.unsplash.com/photo-1556742049-0a67c5574f73?auto=format&fit=crop&w=600&q=80',
-        isResident: profile === 'morador',
+      const occurrence: AdSubmissionOccurrence & { discountBadge?: string } = {
+        id: `occ-${Date.now()}`,
+        protocol,
+        createdAt: formatDateBR(now),
+        expiresAt: formatDateBR(expires),
+        status: 'ativo',
+        profile,
+        tenantSlug: targetTenant.slug,
+        tenantName: targetTenant.name,
+        adFormat,
+        subcategory: adFormat === 'banner' ? 'banner' : subcategory,
+        planLabel,
+        months: planMonths,
+        amount: totalAmount,
+        paymentMethod: isFree ? 'gratis' : paymentMethod,
+        advertiserName: advertiserName.trim(),
+        businessName: businessName.trim(),
+        documentCpfCnpj: documentCpfCnpj.trim() || undefined,
         residentStreet: profile === 'morador' ? residentStreet.trim() : undefined,
-        residentLot: profile === 'morador' ? residentStreet.trim() : undefined,
-        validUntil: occurrence.expiresAt,
-        rating: 5.0,
+        contactOptions: contacts,
+        description: description.trim() || undefined,
+        artFileName: artFileName || undefined,
+        artPreviewUrl: artPreviewUrl || undefined,
+        discountBadge: discountBadge.trim() || undefined,
       };
-      savePartner(newPartner);
-    }
 
-    setLastOccurrence(occurrence);
-    setStep(5);
+      const saved = await addAdOccurrence(occurrence);
+      setLastOccurrence(saved);
+      setStep(5);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const handleContinueAdvertising = () => {
@@ -1297,20 +1302,28 @@ export const AdvertiseModal: React.FC<AdvertiseModalProps> = ({ isOpen, onClose 
             {step < 4 ? (
               <button
                 type="button"
+                disabled={isUploading}
                 onClick={validateAndNext}
-                className="py-2.5 px-5 rounded-xl bg-[#002D5A] hover:bg-[#004285] text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 cursor-pointer"
+                className="py-2.5 px-5 rounded-xl bg-[#002D5A] hover:bg-[#004285] text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
-                <span>Avançar</span>
+                <span>{isUploading ? 'Enviando arquivo...' : 'Avançar'}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
             ) : (
               <button
                 type="button"
+                disabled={isSubmitting}
                 onClick={handleFinalizeSubmission}
-                className="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 cursor-pointer"
+                className="py-2.5 px-5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-black text-xs uppercase tracking-wider shadow-md flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
               >
                 <CheckCircle2 className="w-4 h-4" />
-                <span>{isFree ? 'Publicar Anúncio' : 'Confirmar & Publicar'}</span>
+                <span>
+                  {isSubmitting
+                    ? 'Publicando...'
+                    : isFree
+                      ? 'Publicar Anúncio'
+                      : 'Confirmar & Publicar'}
+                </span>
               </button>
             )}
           </div>
