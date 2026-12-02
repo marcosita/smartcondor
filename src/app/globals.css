@@ -14,6 +14,35 @@
   --tenant-card: #ffffff;
   --tenant-radius: 1rem;
   --tenant-base-font-size: 16px;
+
+  /* Storne Design System Semantic Tokens */
+  --surface-canvas: #f4f7fa;
+  --surface-card: #ffffff;
+  --surface-subtle: #f8fafc;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --text-muted: #64748b;
+  --border-subtle: #e2e8f0;
+  --nav-bg: #082342;
+  --nav-active: #12365d;
+  --nav-text: #cbd5e1;
+  --action-primary: #108a4e;
+  --action-primary-hover: #0c713f;
+  --focus-ring: #0084d1;
+  --status-success-bg: #dcfce7;
+  --status-success-text: #166534;
+  --status-warning-bg: #fef3c7;
+  --status-warning-text: #92400e;
+  --status-error-bg: #fee2e2;
+  --status-error-text: #991b1b;
+  --status-info-bg: #dbeafe;
+  --status-info-text: #1e40af;
+}
+
+/* WCAG 2.2 AA Focus Visibility */
+:focus-visible {
+  outline: 2px solid var(--focus-ring, #0084d1);
+  outline-offset: 2px;
 }
 
 body {

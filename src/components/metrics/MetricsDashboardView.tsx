@@ -27,9 +27,10 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
   allowTenantFilter = false,
   defaultTenantFilter = 'todos',
 }) => {
-  const [days, setDays] = useState<7 | 30 | 90 | 365>(30);
+  const [days, setDays] = useState<7 | 30 | 90 | 'all'>(30);
   const [tenantFilter, setTenantFilter] = useState<string>(defaultTenantFilter);
-  const [report, setReport] = useState<MetricsReportResponse | null>(null);
+  const [adIdFilter, setAdIdFilter] = useState<string>('todos');
+  const [report, setReport] = useState<(MetricsReportResponse & { generatedAt?: string }) | null>(null);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState('');
 
@@ -41,6 +42,9 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
       if (allowTenantFilter && tenantFilter !== 'todos') {
         qs.set('tenant', tenantFilter);
       }
+      if (adIdFilter !== 'todos') {
+        qs.set('adId', adIdFilter);
+      }
       const res = await fetch(`/api/metrics/report?${qs.toString()}`, {
         cache: 'no-store',
       });
@@ -50,14 +54,35 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
         setLoading(false);
         return;
       }
-      const data = (await res.json()) as MetricsReportResponse;
+      const data = (await res.json()) as MetricsReportResponse & { generatedAt?: string };
       setReport(data);
     } catch {
       setErrorMsg('Não foi possível carregar as estatísticas.');
     } finally {
       setLoading(false);
     }
-  }, [days, tenantFilter, allowTenantFilter]);
+  }, [days, tenantFilter, adIdFilter, allowTenantFilter]);
+
+  const handleExportCsv = () => {
+    if (!report) return;
+    const headers = ['Campanha', 'Tipo', 'Condominio', 'Impressoes', 'Cliques', 'CTR (%)'];
+    const rows = report.byAd.map((row) => [
+      `"${row.title.replace(/"/g, '""')}"`,
+      row.adType,
+      `"${row.tenantName.replace(/"/g, '""')}"`,
+      row.impressions,
+      row.clicksTotal,
+      row.ctr,
+    ]);
+    const csv = [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `storne-metricas-${days}d.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   useEffect(() => {
     loadReport();
@@ -127,16 +152,16 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
               { d: 7, label: '7 dias' },
               { d: 30, label: '30 dias' },
               { d: 90, label: '90 dias' },
-              { d: 365, label: '12 meses' },
+              { d: 'all', label: 'Vigência completa' },
             ] as const
           ).map((opt) => (
             <button
-              key={opt.d}
+              key={String(opt.d)}
               type="button"
               onClick={() => setDays(opt.d)}
               className={`py-1.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
                 days === opt.d
-                  ? 'bg-[#002D5A] text-white shadow-xs'
+                  ? 'bg-[#082342] text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
               }`}
             >
@@ -145,9 +170,27 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
           ))}
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex items-center gap-2 flex-wrap">
+          {report && report.byAd.length > 0 && (
+            <select
+              aria-label="Filtrar por campanha"
+              value={adIdFilter}
+              onChange={(e) => setAdIdFilter(e.target.value)}
+              className="px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
+            >
+              <option value="todos">Todas as campanhas</option>
+              {Array.from(new Map(report.byAd.map((a) => [a.adId, a.title])).entries()).map(
+                ([id, title]) => (
+                  <option key={id} value={id}>
+                    {title}
+                  </option>
+                )
+              )}
+            </select>
+          )}
           {allowTenantFilter && (
             <select
+              aria-label="Filtrar por condomínio"
               value={tenantFilter}
               onChange={(e) => setTenantFilter(e.target.value)}
               className="px-3 py-1.5 text-xs font-bold bg-slate-50 border border-slate-200 rounded-xl text-slate-800"
@@ -160,6 +203,14 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
               ))}
             </select>
           )}
+          <button
+            type="button"
+            onClick={handleExportCsv}
+            disabled={!report || report.byAd.length === 0}
+            className="px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 disabled:opacity-40 text-xs font-bold text-slate-700 cursor-pointer"
+          >
+            Exportar CSV
+          </button>
 
           <button
             type="button"
