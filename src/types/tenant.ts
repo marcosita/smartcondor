@@ -109,6 +109,7 @@ export interface PartnerContactOption {
 export interface AdvantagePartner {
   id: string;
   tenantId: string;
+  ownerUserId?: string;
   folderCategory: FolderCategory;
   mainCategory?: MainFolderType;
   subcategory?: AdvantageSubcategory;
@@ -170,15 +171,85 @@ export interface AdSubmissionOccurrence {
   description?: string;
   artFileName?: string;
   artPreviewUrl?: string;
+  ownerUserId?: string;
+  linkedPartnerId?: string;
+  linkedBannerId?: string;
 }
 
 export interface UserSession {
+  id?: string;
   name: string;
   role: 'morador' | 'sindico' | 'storne_master' | 'anunciante';
   tenantSlug: string;
   unit?: string;
   phone?: string;
   email?: string;
+}
+
+export interface RotativeBannerItem {
+  id: string;
+  tenantSlug: string;
+  ownerUserId?: string;
+  title: string;
+  subtitle?: string;
+  imageUrl?: string;
+  linkUrl?: string;
+  badge?: string;
+  badgeColor?: string;
+  bgGradient?: string;
+  active: boolean;
+  sortOrder: number;
+  expiresAt?: string;
+}
+
+export interface MetricsChannelCounts {
+  whatsapp: number;
+  phone: number;
+  email: number;
+  menu: number;
+  flyer: number;
+  banner: number;
+}
+
+export interface MetricsDailyPoint {
+  date: string;
+  impressions: number;
+  uniqueSessions: number;
+  clicksTotal: number;
+}
+
+export interface MetricsAdRow {
+  adType: 'banner' | 'partner';
+  adId: string;
+  title: string;
+  tenantSlug: string;
+  tenantName: string;
+  impressions: number;
+  uniqueSessions: number;
+  clicksTotal: number;
+  ctr: number;
+  channels: MetricsChannelCounts;
+  validUntil?: string;
+}
+
+export interface MetricsReportResponse {
+  days: number;
+  summary: {
+    impressions: number;
+    uniqueSessions: number;
+    clicksTotal: number;
+    ctr: number;
+    channels: MetricsChannelCounts;
+  };
+  dailySeries: MetricsDailyPoint[];
+  byAd: MetricsAdRow[];
+  byTenant: {
+    tenantSlug: string;
+    tenantName: string;
+    impressions: number;
+    clicksTotal: number;
+    ctr: number;
+  }[];
 }
 
 export interface BannerAd {

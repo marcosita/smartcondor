@@ -45,3 +45,7 @@ next-env.d.ts
 dados do cliente/
 Dados do Cliente/
 
+# uploaded media files
+/uploads/
+
+

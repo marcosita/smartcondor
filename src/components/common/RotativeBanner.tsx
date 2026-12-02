@@ -1,21 +1,10 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ExternalLink, Megaphone } from 'lucide-react';
 import { useTenant } from './ThemeProvider';
-import { BANNER_SPEC } from '@/config/tenants';
-
-interface BannerItem {
-  id: string;
-  title: string;
-  subtitle?: string;
-  imageUrl?: string;
-  linkUrl?: string;
-  badge?: string;
-  badgeColor?: string;
-  bgGradient?: string;
-}
+import { trackAdEvent } from '@/lib/metricsClient';
 
 interface RotativeBannerProps {
   onOpenAdvertise?: () => void;
@@ -26,61 +15,67 @@ export const RotativeBanner: React.FC<RotativeBannerProps> = ({
   onOpenAdvertise,
   className = '',
 }) => {
-  const { tenant } = useTenant();
+  const { tenant, banners } = useTenant();
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [isVisibleOnScreen, setIsVisibleOnScreen] = useState(false);
 
-  const banners: BannerItem[] = [
-    {
-      id: 'banner-bz',
-      title: 'BZ Seguros — Betioli e Zanella',
-      subtitle: 'Seguros Residencial, Auto de Alto Padrão e Vida com até 20% OFF exclusivo para condôminos.',
-      imageUrl: '/images/banners/bz-seguros.jpg',
-      linkUrl: 'https://storne.com.br',
-      badge: 'Patrocinador Oficial',
-    },
-    {
-      id: 'banner-tijuca',
-      title: 'Tijuca Parrilla & Gastronomia Nobre',
-      subtitle: '15% de desconto no cardápio de carnes nobres + sobremesa cortesia para famílias do condomínio.',
-      imageUrl: '',
-      linkUrl: 'https://storne.com.br',
-      badge: 'Gastronomia Nobre',
-      badgeColor: 'bg-orange-500 text-white',
-      bgGradient: 'from-amber-950 via-stone-900 to-orange-950',
-    },
-    {
-      id: 'banner-morador',
-      title: 'Guia de Profissionais Moradores',
-      subtitle: 'Contrate médicos, dentistas, arquitetos e advogados que moram no seu condomínio com benefícios.',
-      imageUrl: '',
-      badge: 'Comunidade & Apoio',
-      badgeColor: 'bg-purple-600 text-white',
-      bgGradient: 'from-purple-950 via-slate-900 to-indigo-950',
-    },
-    {
-      id: 'banner-anuncie',
-      title: 'Anuncie sua Empresa ou Serviço Aqui!',
-      subtitle: `Formato reto ${BANNER_SPEC.width}×${BANNER_SPEC.height} px • Alcance ${tenant.residentCount.toLocaleString('pt-BR')} moradores.`,
-      imageUrl: '',
-      badge: 'Espaço Publicitário',
-      badgeColor: 'bg-emerald-500 text-white',
-      bgGradient: 'from-[#002D5A] via-blue-900 to-slate-950',
-    },
-  ];
+  const visibleBanners = banners.filter(
+    (b) => b.active && (b.tenantSlug === tenant.slug || b.tenantSlug === 'damha1' || b.id === 'banner-anuncie')
+  );
+  const activeList = visibleBanners.length > 0 ? visibleBanners : banners;
 
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isHovered, setIsHovered] = useState(false);
 
   useEffect(() => {
-    if (isHovered) return;
+    if (currentIndex >= activeList.length) {
+      setCurrentIndex(0);
+    }
+  }, [activeList.length, currentIndex]);
+
+  useEffect(() => {
+    if (isHovered || activeList.length <= 1) return;
     const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % banners.length);
+      setCurrentIndex((prev) => (prev + 1) % activeList.length);
     }, 4500);
     return () => clearInterval(interval);
-  }, [isHovered, banners.length]);
+  }, [isHovered, activeList.length]);
 
-  const currentBanner = banners[currentIndex];
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el || typeof IntersectionObserver === 'undefined') return;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        setIsVisibleOnScreen(entries.some((e) => e.isIntersecting));
+      },
+      { threshold: 0.5 }
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const currentBanner = activeList[currentIndex] || activeList[0];
+
+  useEffect(() => {
+    if (!isVisibleOnScreen || !currentBanner) return;
+    trackAdEvent({
+      tenantSlug: tenant.slug,
+      adType: 'banner',
+      adId: currentBanner.id,
+      eventType: 'impression',
+    });
+  }, [isVisibleOnScreen, currentBanner, tenant.slug]);
+
+  if (!currentBanner) return null;
 
   const handleBannerClick = () => {
+    trackAdEvent({
+      tenantSlug: tenant.slug,
+      adType: 'banner',
+      adId: currentBanner.id,
+      eventType: 'click_banner',
+    });
+
     if (currentBanner.id === 'banner-anuncie' && onOpenAdvertise) {
       onOpenAdvertise();
       return;
@@ -96,6 +91,7 @@ export const RotativeBanner: React.FC<RotativeBannerProps> = ({
 
   return (
     <div
+      ref={containerRef}
       className={`w-full mb-4 ${className}`}
       onMouseEnter={() => setIsHovered(true)}
       onMouseLeave={() => setIsHovered(false)}
@@ -125,10 +121,10 @@ export const RotativeBanner: React.FC<RotativeBannerProps> = ({
                   currentBanner.badgeColor || 'bg-amber-400 text-slate-950'
                 }`}
               >
-                {currentBanner.badge}
+                {currentBanner.badge || 'Patrocinador Oficial'}
               </span>
               <span className="text-[10px] text-white/70 font-semibold">
-                ({currentIndex + 1} de {banners.length})
+                ({currentIndex + 1} de {activeList.length})
               </span>
             </div>
 
@@ -155,7 +151,7 @@ export const RotativeBanner: React.FC<RotativeBannerProps> = ({
 
         {/* Carousel indicators */}
         <div className="absolute bottom-1.5 left-0 right-0 flex items-center justify-center gap-1.5 z-10 pointer-events-none">
-          {banners.map((_, idx) => (
+          {activeList.map((_, idx) => (
             <span
               key={idx}
               className={`h-1 transition-all ${

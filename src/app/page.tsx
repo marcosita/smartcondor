@@ -22,23 +22,23 @@ import { AdminDrawer } from '@/components/admin/AdminDrawer';
 import { EventFormModal } from '@/components/admin/EventFormModal';
 import { BeforeAfterFormModal } from '@/components/admin/BeforeAfterFormModal';
 
-import {
-  MOCK_EVENTS,
-  MOCK_BEFORE_AFTER,
-  MOCK_BOARD,
-} from '@/data/mockData';
+import { MOCK_BOARD } from '@/data/mockData';
 import { CalendarEvent, BeforeAfterItem } from '@/types/tenant';
 import { Sparkles } from 'lucide-react';
 
 export default function HomePage() {
-  const { isPresentationVisible, partners, tenant } = useTenant();
+  const {
+    isPresentationVisible,
+    partners,
+    tenant,
+    events,
+    saveEvent,
+    beforeAfterItems,
+    saveBeforeAfter,
+  } = useTenant();
 
   // Tab State: Informativo Interno vs Clube de Vantagens
   const [activeTab, setActiveTab] = useState<MainTabType>('condominio');
-
-  // Dynamic Data State
-  const [events, setEvents] = useState<CalendarEvent[]>(MOCK_EVENTS);
-  const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterItem[]>(MOCK_BEFORE_AFTER);
 
   // Modals & Drawers State
   const [isHamburgerOpen, setIsHamburgerOpen] = useState(false);
@@ -55,11 +55,11 @@ export default function HomePage() {
 
   // Handlers for adding items via Síndico panel
   const handleAddEvent = (newEvent: CalendarEvent) => {
-    setEvents((prev) => [newEvent, ...prev]);
+    saveEvent(newEvent);
   };
 
   const handleAddBeforeAfter = (newItem: BeforeAfterItem) => {
-    setBeforeAfterItems((prev) => [newItem, ...prev]);
+    saveBeforeAfter(newItem);
   };
 
   return (

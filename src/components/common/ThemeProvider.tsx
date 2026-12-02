@@ -5,12 +5,68 @@ import {
   AdPricingConfig,
   AdSubmissionOccurrence,
   AdvantagePartner,
+  BeforeAfterItem,
+  CalendarEvent,
+  RotativeBannerItem,
   Tenant,
   UserSession,
 } from '@/types/tenant';
 import { DEFAULT_AD_PRICING, DEFAULT_TENANT, TENANTS } from '@/config/tenants';
-import { MOCK_PARTNERS } from '@/data/mockData';
+import { MOCK_BEFORE_AFTER, MOCK_EVENTS, MOCK_PARTNERS } from '@/data/mockData';
 import { CustomThemeSettings, BorderRadiusOption } from '@/types/themeCustomizer';
+
+const FALLBACK_BANNERS: RotativeBannerItem[] = [
+  {
+    id: 'banner-bz',
+    tenantSlug: 'damha1',
+    title: 'BZ Seguros — Betioli e Zanella',
+    subtitle: 'Seguros Residencial, Auto de Alto Padrão e Vida com até 20% OFF exclusivo para condôminos.',
+    imageUrl: '/images/banners/bz-seguros.jpg',
+    linkUrl: 'https://storne.com.br',
+    badge: 'Patrocinador Oficial',
+    badgeColor: 'bg-amber-400 text-slate-950',
+    bgGradient: 'from-slate-900 to-[#002D5A]',
+    active: true,
+    sortOrder: 1,
+  },
+  {
+    id: 'banner-tijuca',
+    tenantSlug: 'damha1',
+    title: 'Tijuca Parrilla & Gastronomia Nobre',
+    subtitle: '15% de desconto no cardápio de carnes nobres + sobremesa cortesia para famílias do condomínio.',
+    imageUrl: '',
+    linkUrl: 'https://storne.com.br',
+    badge: 'Gastronomia Nobre',
+    badgeColor: 'bg-orange-500 text-white',
+    bgGradient: 'from-amber-950 via-stone-900 to-orange-950',
+    active: true,
+    sortOrder: 2,
+  },
+  {
+    id: 'banner-morador',
+    tenantSlug: 'damha1',
+    title: 'Guia de Profissionais Moradores',
+    subtitle: 'Contrate médicos, dentistas, arquitetos e advogados que moram no seu condomínio com benefícios.',
+    imageUrl: '',
+    badge: 'Comunidade & Apoio',
+    badgeColor: 'bg-purple-600 text-white',
+    bgGradient: 'from-purple-950 via-slate-900 to-indigo-950',
+    active: true,
+    sortOrder: 3,
+  },
+  {
+    id: 'banner-anuncie',
+    tenantSlug: 'damha1',
+    title: 'Anuncie sua Empresa ou Serviço Aqui!',
+    subtitle: 'Formato reto 1200×400 px • Alcance direto para moradores qualificados.',
+    imageUrl: '',
+    badge: 'Espaço Publicitário',
+    badgeColor: 'bg-emerald-500 text-white',
+    bgGradient: 'from-[#002D5A] via-blue-900 to-slate-950',
+    active: true,
+    sortOrder: 4,
+  },
+];
 
 interface TenantContextType {
   tenant: Tenant;
@@ -20,32 +76,35 @@ interface TenantContextType {
   updateThemeSettings: (newSettings: Partial<CustomThemeSettings>) => void;
   resetToTenantDefault: () => void;
   applyPreset: (presetName: string) => void;
-  // Council presentation visibility per tenant (can hide after contract signed)
   presentationVisibility: Record<string, boolean>;
   isPresentationVisible: boolean;
-  setTenantPresentationVisible: (slug: string, visible: boolean) => void;
-  // Editable ad pricing & occurrences
+  setTenantPresentationVisible: (slug: string, visible: boolean) => Promise<void>;
   adPricing: AdPricingConfig;
-  updateAdPricing: (config: AdPricingConfig) => void;
+  updateAdPricing: (config: AdPricingConfig) => Promise<void>;
   adOccurrences: AdSubmissionOccurrence[];
-  addAdOccurrence: (occ: AdSubmissionOccurrence) => void;
-  updateAdOccurrenceStatus: (id: string, status: AdSubmissionOccurrence['status']) => void;
-  // Shared partners state
+  addAdOccurrence: (
+    occ: AdSubmissionOccurrence & { discountBadge?: string }
+  ) => Promise<AdSubmissionOccurrence>;
+  updateAdOccurrenceStatus: (
+    id: string,
+    status: AdSubmissionOccurrence['status']
+  ) => Promise<void>;
+  events: CalendarEvent[];
+  saveEvent: (event: CalendarEvent) => Promise<void>;
+  deleteEvent: (id: string) => Promise<void>;
+  beforeAfterItems: BeforeAfterItem[];
+  saveBeforeAfter: (item: BeforeAfterItem) => Promise<void>;
+  deleteBeforeAfter: (id: string) => Promise<void>;
   partners: AdvantagePartner[];
-  savePartner: (partner: AdvantagePartner) => void;
-  deletePartner: (id: string) => void;
-  // Active user session
+  savePartner: (partner: AdvantagePartner) => Promise<void>;
+  deletePartner: (id: string) => Promise<void>;
+  banners: RotativeBannerItem[];
   userSession: UserSession | null;
   setUserSession: (session: UserSession | null) => void;
+  logout: () => Promise<void>;
+  refreshBootstrap: () => Promise<void>;
+  isDbActive: boolean;
 }
-
-const STORAGE_KEYS = {
-  presentationVisibility: 'storne_presentation_visibility',
-  adPricing: 'storne_ad_pricing',
-  adOccurrences: 'storne_ad_occurrences',
-  partners: 'storne_partners',
-  userSession: 'storne_user_session',
-};
 
 export const THEME_PRESETS: Record<string, CustomThemeSettings> = {
   'damha1_default': {
@@ -124,23 +183,34 @@ const TenantContext = createContext<TenantContextType>({
   applyPreset: () => {},
   presentationVisibility: defaultPresentationMap,
   isPresentationVisible: true,
-  setTenantPresentationVisible: () => {},
+  setTenantPresentationVisible: async () => {},
   adPricing: DEFAULT_AD_PRICING,
-  updateAdPricing: () => {},
+  updateAdPricing: async () => {},
   adOccurrences: [],
-  addAdOccurrence: () => {},
-  updateAdOccurrenceStatus: () => {},
+  addAdOccurrence: async (occ) => occ,
+  updateAdOccurrenceStatus: async () => {},
+  events: MOCK_EVENTS,
+  saveEvent: async () => {},
+  deleteEvent: async () => {},
+  beforeAfterItems: MOCK_BEFORE_AFTER,
+  saveBeforeAfter: async () => {},
+  deleteBeforeAfter: async () => {},
   partners: MOCK_PARTNERS,
-  savePartner: () => {},
-  deletePartner: () => {},
+  savePartner: async () => {},
+  deletePartner: async () => {},
+  banners: FALLBACK_BANNERS,
   userSession: null,
   setUserSession: () => {},
+  logout: async () => {},
+  refreshBootstrap: async () => {},
+  isDbActive: false,
 });
 
 export const useTenant = () => useContext(TenantContext);
 
 export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [tenant, setTenant] = useState<Tenant>(DEFAULT_TENANT);
+  const [tenantsMap, setTenantsMap] = useState<Record<string, Tenant>>(TENANTS);
+  const [tenantSlugState, setTenantSlugState] = useState<string>(DEFAULT_TENANT.slug);
   const [themeSettings, setThemeSettings] = useState<CustomThemeSettings>(
     THEME_PRESETS['damha1_default']
   );
@@ -148,87 +218,82 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     useState<Record<string, boolean>>(defaultPresentationMap);
   const [adPricing, setAdPricing] = useState<AdPricingConfig>(DEFAULT_AD_PRICING);
   const [adOccurrences, setAdOccurrences] = useState<AdSubmissionOccurrence[]>([]);
+  const [events, setEvents] = useState<CalendarEvent[]>(MOCK_EVENTS);
+  const [beforeAfterItems, setBeforeAfterItems] = useState<BeforeAfterItem[]>(MOCK_BEFORE_AFTER);
   const [partners, setPartners] = useState<AdvantagePartner[]>(MOCK_PARTNERS);
+  const [banners, setBanners] = useState<RotativeBannerItem[]>(FALLBACK_BANNERS);
   const [userSession, setUserSessionState] = useState<UserSession | null>(null);
+  const [isDbActive, setIsDbActive] = useState(false);
 
-  const setTenantSlug = useCallback((slug: string) => {
-    if (TENANTS[slug]) {
-      const selectedTenant = TENANTS[slug];
-      setTenant(selectedTenant);
-      setThemeSettings({
-        primaryColor: selectedTenant.theme.primaryColor,
-        secondaryColor: selectedTenant.theme.secondaryColor,
-        accentColor: selectedTenant.theme.accentColor,
-        eventColor: selectedTenant.theme.eventColor,
-        actionColor: selectedTenant.theme.actionColor,
-        assemblyColor: selectedTenant.theme.assemblyColor,
-        backgroundColor: selectedTenant.theme.backgroundColor,
-        cardColor: selectedTenant.theme.cardColor,
-        fontFamily: 'sans',
-        borderRadius: 'lg',
-        shadowStyle: 'modern',
-        baseFontSize: 16,
-      });
+  const tenant = tenantsMap[tenantSlugState] || DEFAULT_TENANT;
+
+  const setTenantSlug = useCallback(
+    (slug: string) => {
+      const target = tenantsMap[slug] || TENANTS[slug];
+      if (target) {
+        setTenantSlugState(slug);
+        setThemeSettings({
+          primaryColor: target.theme.primaryColor,
+          secondaryColor: target.theme.secondaryColor,
+          accentColor: target.theme.accentColor,
+          eventColor: target.theme.eventColor,
+          actionColor: target.theme.actionColor,
+          assemblyColor: target.theme.assemblyColor,
+          backgroundColor: target.theme.backgroundColor,
+          cardColor: target.theme.cardColor,
+          fontFamily: 'sans',
+          borderRadius: 'lg',
+          shadowStyle: 'modern',
+          baseFontSize: 16,
+        });
+      }
+    },
+    [tenantsMap]
+  );
+
+  const refreshBootstrap = useCallback(async () => {
+    try {
+      const res = await fetch('/api/bootstrap', { cache: 'no-store' });
+      if (!res.ok) return;
+      const data = await res.json();
+
+      setIsDbActive(Boolean(data.db));
+
+      if (Array.isArray(data.tenants) && data.tenants.length > 0) {
+        const nextMap: Record<string, Tenant> = {};
+        const nextVis: Record<string, boolean> = {};
+        for (const t of data.tenants as Tenant[]) {
+          nextMap[t.slug] = t;
+          nextVis[t.slug] = t.showCouncilPresentation ?? true;
+        }
+        setTenantsMap(nextMap);
+        setPresentationVisibility(nextVis);
+      }
+
+      if (Array.isArray(data.events)) setEvents(data.events);
+      if (Array.isArray(data.beforeAfterItems)) setBeforeAfterItems(data.beforeAfterItems);
+      if (Array.isArray(data.partners)) setPartners(data.partners);
+      if (Array.isArray(data.banners) && data.banners.length > 0) setBanners(data.banners);
+      if (data.adPricing?.bannerPlans && data.adPricing?.clubPlans) {
+        setAdPricing(data.adPricing);
+      }
+      if (Array.isArray(data.occurrences)) setAdOccurrences(data.occurrences);
+      if (data.user !== undefined) setUserSessionState(data.user);
+    } catch {
+      // Keep fallback data if API is temporarily unreachable
     }
   }, []);
 
-  // Load persisted client state and query ?tenant= safely after mount
   useEffect(() => {
     if (typeof window === 'undefined') return;
-
     const params = new URLSearchParams(window.location.search);
     const queryTenant = params.get('tenant');
     if (queryTenant && TENANTS[queryTenant]) {
       setTenantSlug(queryTenant);
     }
+    refreshBootstrap();
+  }, [setTenantSlug, refreshBootstrap]);
 
-    try {
-      const savedVis = localStorage.getItem(STORAGE_KEYS.presentationVisibility);
-      if (savedVis) {
-        setPresentationVisibility({ ...defaultPresentationMap, ...JSON.parse(savedVis) });
-      }
-
-      const savedPricing = localStorage.getItem(STORAGE_KEYS.adPricing);
-      if (savedPricing) {
-        const parsed = JSON.parse(savedPricing) as AdPricingConfig;
-        if (parsed.bannerPlans && parsed.clubPlans) {
-          setAdPricing(parsed);
-        }
-      }
-
-      const savedOcc = localStorage.getItem(STORAGE_KEYS.adOccurrences);
-      if (savedOcc) {
-        setAdOccurrences(JSON.parse(savedOcc));
-      }
-
-      const savedPartners = localStorage.getItem(STORAGE_KEYS.partners);
-      if (savedPartners) {
-        const parsedPartners = JSON.parse(savedPartners) as AdvantagePartner[];
-        if (Array.isArray(parsedPartners) && parsedPartners.length > 0) {
-          setPartners(parsedPartners);
-        }
-      }
-
-      const savedSession = localStorage.getItem(STORAGE_KEYS.userSession);
-      if (savedSession) {
-        setUserSessionState(JSON.parse(savedSession));
-      } else {
-        const legacyRole = localStorage.getItem('smartcondo_auth_role');
-        const legacyTenant = localStorage.getItem('smartcondo_auth_tenant') || 'damha1';
-        if (legacyRole === 'sindico' || legacyRole === 'storne_master') {
-          setUserSessionState({
-            name: legacyRole === 'storne_master' ? 'Storne Master' : 'Síndico Oficial',
-            role: legacyRole,
-            tenantSlug: TENANTS[legacyTenant] ? legacyTenant : 'damha1',
-          });
-        }
-      }
-    } catch {
-      // Ignore malformed storage entries
-    }
-  }, [setTenantSlug]);
-
-  // Keep manifest link, apple title and page title aligned with selected condominium
   useEffect(() => {
     if (typeof document === 'undefined') return;
     document.title = `Storne Condomínios — ${tenant.name}`;
@@ -271,83 +336,177 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     }
   };
 
-  const setTenantPresentationVisible = (slug: string, visible: boolean) => {
-    setPresentationVisibility((prev) => {
-      const next = { ...prev, [slug]: visible };
-      try {
-        localStorage.setItem(STORAGE_KEYS.presentationVisibility, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
-  };
-
-  const updateAdPricing = (config: AdPricingConfig) => {
-    setAdPricing(config);
+  const setTenantPresentationVisible = async (slug: string, visible: boolean) => {
+    setPresentationVisibility((prev) => ({ ...prev, [slug]: visible }));
     try {
-      localStorage.setItem(STORAGE_KEYS.adPricing, JSON.stringify(config));
+      await fetch(`/api/tenants/${encodeURIComponent(slug)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showCouncilPresentation: visible }),
+      });
     } catch {}
   };
 
-  const addAdOccurrence = (occ: AdSubmissionOccurrence) => {
-    setAdOccurrences((prev) => {
-      const next = [occ, ...prev];
-      try {
-        localStorage.setItem(STORAGE_KEYS.adOccurrences, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+  const updateAdPricing = async (config: AdPricingConfig) => {
+    setAdPricing(config);
+    try {
+      await fetch('/api/plans', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(config),
+      });
+    } catch {}
   };
 
-  const updateAdOccurrenceStatus = (
+  const addAdOccurrence = async (
+    occ: AdSubmissionOccurrence & { discountBadge?: string }
+  ): Promise<AdSubmissionOccurrence> => {
+    try {
+      const res = await fetch('/api/occurrences', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(occ),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const saved = (data.occurrence || occ) as AdSubmissionOccurrence;
+        setAdOccurrences((prev) => [saved, ...prev]);
+        if (data.partner) {
+          setPartners((prev) => [data.partner as AdvantagePartner, ...prev]);
+        }
+        if (data.banner) {
+          setBanners((prev) => [data.banner as RotativeBannerItem, ...prev]);
+        }
+        return saved;
+      }
+    } catch {}
+
+    setAdOccurrences((prev) => [occ, ...prev]);
+    return occ;
+  };
+
+  const updateAdOccurrenceStatus = async (
     id: string,
     status: AdSubmissionOccurrence['status']
   ) => {
-    setAdOccurrences((prev) => {
-      const next = prev.map((item) => (item.id === id ? { ...item, status } : item));
-      try {
-        localStorage.setItem(STORAGE_KEYS.adOccurrences, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+    setAdOccurrences((prev) =>
+      prev.map((item) => (item.id === id ? { ...item, status } : item))
+    );
+    try {
+      await fetch(`/api/occurrences/${encodeURIComponent(id)}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status }),
+      });
+      await refreshBootstrap();
+    } catch {}
   };
 
-  const savePartner = (partner: AdvantagePartner) => {
-    setPartners((prev) => {
-      const exists = prev.some((p) => p.id === partner.id);
-      const next = exists
-        ? prev.map((p) => (p.id === partner.id ? partner : p))
-        : [partner, ...prev];
-      try {
-        localStorage.setItem(STORAGE_KEYS.partners, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+  const saveEvent = async (event: CalendarEvent) => {
+    const exists = events.some((e) => e.id === event.id);
+    setEvents((prev) =>
+      exists ? prev.map((e) => (e.id === event.id ? event : e)) : [event, ...prev]
+    );
+    try {
+      const url = exists ? `/api/events/${encodeURIComponent(event.id)}` : '/api/events';
+      const method = exists ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(event),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.event) {
+          setEvents((prev) =>
+            prev.map((e) => (e.id === data.event.id ? (data.event as CalendarEvent) : e))
+          );
+        }
+      }
+    } catch {}
   };
 
-  const deletePartner = (id: string) => {
-    setPartners((prev) => {
-      const next = prev.filter((p) => p.id !== id);
-      try {
-        localStorage.setItem(STORAGE_KEYS.partners, JSON.stringify(next));
-      } catch {}
-      return next;
-    });
+  const deleteEvent = async (id: string) => {
+    setEvents((prev) => prev.filter((e) => e.id !== id));
+    try {
+      await fetch(`/api/events/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {}
+  };
+
+  const saveBeforeAfter = async (item: BeforeAfterItem) => {
+    const exists = beforeAfterItems.some((b) => b.id === item.id);
+    setBeforeAfterItems((prev) =>
+      exists ? prev.map((b) => (b.id === item.id ? item : b)) : [item, ...prev]
+    );
+    try {
+      const url = exists
+        ? `/api/before-after/${encodeURIComponent(item.id)}`
+        : '/api/before-after';
+      const method = exists ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(item),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.item) {
+          setBeforeAfterItems((prev) =>
+            prev.map((b) => (b.id === data.item.id ? (data.item as BeforeAfterItem) : b))
+          );
+        }
+      }
+    } catch {}
+  };
+
+  const deleteBeforeAfter = async (id: string) => {
+    setBeforeAfterItems((prev) => prev.filter((b) => b.id !== id));
+    try {
+      await fetch(`/api/before-after/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {}
+  };
+
+  const savePartner = async (partner: AdvantagePartner) => {
+    const exists = partners.some((p) => p.id === partner.id);
+    setPartners((prev) =>
+      exists ? prev.map((p) => (p.id === partner.id ? partner : p)) : [partner, ...prev]
+    );
+    try {
+      const url = exists
+        ? `/api/partners/${encodeURIComponent(partner.id)}`
+        : '/api/partners';
+      const method = exists ? 'PUT' : 'POST';
+      const res = await fetch(url, {
+        method,
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(partner),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.partner) {
+          setPartners((prev) =>
+            prev.map((p) => (p.id === data.partner.id ? (data.partner as AdvantagePartner) : p))
+          );
+        }
+      }
+    } catch {}
+  };
+
+  const deletePartner = async (id: string) => {
+    setPartners((prev) => prev.filter((p) => p.id !== id));
+    try {
+      await fetch(`/api/partners/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    } catch {}
   };
 
   const setUserSession = (session: UserSession | null) => {
     setUserSessionState(session);
+  };
+
+  const logout = async () => {
+    setUserSessionState(null);
     try {
-      if (session) {
-        localStorage.setItem(STORAGE_KEYS.userSession, JSON.stringify(session));
-        if (session.role === 'sindico' || session.role === 'storne_master') {
-          localStorage.setItem('smartcondo_auth_role', session.role);
-          localStorage.setItem('smartcondo_auth_tenant', session.tenantSlug);
-        }
-      } else {
-        localStorage.removeItem(STORAGE_KEYS.userSession);
-        localStorage.removeItem('smartcondo_auth_role');
-        localStorage.removeItem('smartcondo_auth_tenant');
-      }
+      await fetch('/api/auth/logout', { method: 'POST' });
     } catch {}
   };
 
@@ -380,7 +539,7 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       value={{
         tenant,
         setTenantSlug,
-        availableTenants: Object.values(TENANTS),
+        availableTenants: Object.values(tenantsMap),
         themeSettings,
         updateThemeSettings,
         resetToTenantDefault,
@@ -393,11 +552,21 @@ export const TenantProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         adOccurrences,
         addAdOccurrence,
         updateAdOccurrenceStatus,
+        events,
+        saveEvent,
+        deleteEvent,
+        beforeAfterItems,
+        saveBeforeAfter,
+        deleteBeforeAfter,
         partners,
         savePartner,
         deletePartner,
+        banners,
         userSession,
         setUserSession,
+        logout,
+        refreshBootstrap,
+        isDbActive,
       }}
     >
       {children}
