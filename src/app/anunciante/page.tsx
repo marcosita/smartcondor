@@ -1,23 +1,45 @@
 'use client';
 
-import React from 'react';
-import Image from 'next/image';
+import React, { useMemo, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useTenant } from '@/components/common/ThemeProvider';
-import { MetricsDashboardView } from '@/components/metrics/MetricsDashboardView';
 import {
-  ArrowLeft,
-  Printer,
-  LogOut,
-  ShieldCheck,
   BarChart3,
+  Building2,
+  Calendar,
+  Home,
   KeyRound,
+  Mail,
+  Megaphone,
+  MessageCircle,
+  Phone,
+  Printer,
+  ShieldCheck,
+  User,
 } from 'lucide-react';
+import { useTenant } from '@/components/common/ThemeProvider';
+import { AppShell, AppShellNavItem } from '@/components/ui/AppShell';
+import { PageHeader } from '@/components/ui/PageHeader';
+import { KpiCard } from '@/components/ui/KpiCard';
+import { StatusBadge } from '@/components/ui/StatusBadge';
+import { EmptyState } from '@/components/ui/StateFeedback';
+import { MetricsDashboardView } from '@/components/metrics/MetricsDashboardView';
+import { PartnerCard } from '@/components/club/PartnerCard';
+
+type AnuncianteSection = 'visao_geral' | 'campanhas' | 'relatorios' | 'perfil';
 
 export default function AnunciantePortalPage() {
   const router = useRouter();
-  const { userSession, availableTenants, logout } = useTenant();
+  const {
+    userSession,
+    availableTenants,
+    tenant,
+    partners,
+    banners,
+    logout,
+  } = useTenant();
+
+  const [activeSection, setActiveSection] = useState<AnuncianteSection>('visao_geral');
 
   const isAuthorized =
     userSession &&
@@ -25,114 +47,272 @@ export default function AnunciantePortalPage() {
       userSession.role === 'storne_master' ||
       userSession.role === 'sindico');
 
+  const myPartners = useMemo(() => {
+    if (!userSession) return [];
+    if (userSession.role === 'storne_master' || userSession.role === 'sindico') {
+      return partners;
+    }
+    return partners.filter((p) => p.ownerUserId === userSession.id);
+  }, [partners, userSession]);
+
+  const myBanners = useMemo(() => {
+    if (!userSession) return [];
+    if (userSession.role === 'storne_master' || userSession.role === 'sindico') {
+      return banners;
+    }
+    return banners.filter((b) => b.ownerUserId === userSession.id);
+  }, [banners, userSession]);
+
   const handleLogout = async () => {
     await logout();
     router.push('/login');
   };
 
+  const navItems: AppShellNavItem[] = [
+    { id: 'visao_geral', label: 'Visão geral', icon: <Home className="w-4 h-4" /> },
+    {
+      id: 'campanhas',
+      label: 'Minhas campanhas',
+      icon: <Megaphone className="w-4 h-4" />,
+      badge: myPartners.length + myBanners.length,
+    },
+    { id: 'relatorios', label: 'Relatórios', icon: <BarChart3 className="w-4 h-4" /> },
+    { id: 'perfil', label: 'Perfil', icon: <User className="w-4 h-4" /> },
+  ];
+
+  if (!isAuthorized) {
+    return (
+      <div className="min-h-screen bg-[#f4f7fa] flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl border border-slate-200 p-6 text-center shadow-sm space-y-4">
+          <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#082342] flex items-center justify-center mx-auto">
+            <KeyRound className="w-6 h-6" aria-hidden="true" />
+          </div>
+          <div>
+            <h1 className="font-extrabold text-lg text-slate-900">
+              Acesso Restrito ao Anunciante
+            </h1>
+            <p className="text-xs text-slate-500 mt-1 leading-relaxed">
+              Entre com seu login de anunciante (ex.: <code>anunciante@bzseguros.com.br</code>) para acompanhar suas campanhas e estatísticas.
+            </p>
+          </div>
+          <Link
+            href="/login"
+            className="w-full py-3 px-4 rounded-xl bg-[#082342] hover:bg-[#12365d] text-white font-bold text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2"
+          >
+            <ShieldCheck className="w-4 h-4" aria-hidden="true" />
+            <span>Ir para Login</span>
+          </Link>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-slate-100 text-slate-800 flex flex-col font-sans print:bg-white">
-      {/* Header */}
-      <header className="w-full bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs print:static print:shadow-none">
-        <div className="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
-            <Link href="/" className="flex items-center">
-              <Image
-                src="/images/brand/storne-logo-cropped.png"
-                alt="Storne"
-                width={80}
-                height={32}
-                className="object-contain h-7 w-auto"
-                priority
-              />
-            </Link>
-            <div className="border-l border-slate-200 pl-3">
-              <h1 className="font-black text-sm uppercase tracking-tight text-[#002D5A] flex items-center gap-1.5">
-                <BarChart3 className="w-4 h-4 text-emerald-600" />
-                <span>Relatório de Métricas & Desempenho</span>
-              </h1>
-              <p className="text-[11px] text-slate-500 font-semibold">
-                {userSession
-                  ? `${userSession.name} • Telemetria First-Party Storne`
-                  : 'Portal do Anunciante Storne'}
-              </p>
-            </div>
+    <AppShell
+      navItems={navItems}
+      activeNavId={activeSection}
+      onSelectNav={(id) => setActiveSection(id as AnuncianteSection)}
+      profileLabel={userSession.name}
+      profileSublabel="Portal do Anunciante"
+      onLogout={handleLogout}
+      topBarLeft={
+        <div className="flex items-center gap-2">
+          <Building2 className="w-4 h-4 text-[#082342]" aria-hidden="true" />
+          <span className="text-xs font-bold text-slate-900">
+            {tenant.name}
+          </span>
+        </div>
+      }
+      topBarRight={
+        <button
+          type="button"
+          onClick={() => window.print()}
+          className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#082342] hover:bg-[#12365d] text-white text-xs font-bold cursor-pointer print:hidden"
+        >
+          <Printer className="w-4 h-4" aria-hidden="true" />
+          <span>Imprimir / PDF</span>
+        </button>
+      }
+    >
+      {activeSection === 'visao_geral' && (
+        <div className="space-y-5">
+          <PageHeader
+            title="Visão geral"
+            subtitle={`Resumo das suas campanhas em ${tenant.name}.`}
+            action={
+              <button
+                type="button"
+                onClick={() => setActiveSection('relatorios')}
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#108a4e] hover:bg-[#0c713f] text-white text-sm font-bold cursor-pointer"
+              >
+                <BarChart3 className="w-4 h-4" aria-hidden="true" />
+                <span>Ver relatórios</span>
+              </button>
+            }
+          />
+
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3.5">
+            <KpiCard
+              label="Ofertas no Clube"
+              value={myPartners.length}
+              tone="success"
+              icon={<Megaphone className="w-5 h-5" />}
+            />
+            <KpiCard
+              label="Banners rotativos"
+              value={myBanners.length}
+              tone="info"
+              icon={<Calendar className="w-5 h-5" />}
+            />
+            <KpiCard
+              label="Condomínio ativo"
+              value={tenant.name}
+              icon={<Building2 className="w-5 h-5" />}
+            />
           </div>
 
-          <div className="flex items-center gap-2 print:hidden">
-            {isAuthorized && (
+          <section className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs space-y-3">
+            <div className="flex items-center justify-between">
+              <h2 className="text-sm font-extrabold text-slate-900">
+                Campanhas em veiculação
+              </h2>
               <button
                 type="button"
-                onClick={() => window.print()}
-                className="py-2 px-3.5 rounded-xl bg-[#002D5A] hover:bg-[#004285] text-white text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs"
+                onClick={() => setActiveSection('campanhas')}
+                className="text-xs font-bold text-[#082342] hover:underline cursor-pointer"
               >
-                <Printer className="w-4 h-4" />
-                <span>Imprimir / PDF</span>
+                Ver todas as peças
               </button>
+            </div>
+            {myPartners.length === 0 && myBanners.length === 0 ? (
+              <EmptyState
+                title="Nenhuma campanha vinculada"
+                description="Quando sua campanha for publicada pela equipe Storne, ela aparecerá aqui com prévia e métricas."
+              />
+            ) : (
+              <div className="divide-y divide-slate-100">
+                {myPartners.map((p) => (
+                  <div key={p.id} className="py-3 flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-slate-900">{p.name}</p>
+                      <p className="text-xs text-slate-500">
+                        {p.discountBadge || p.description} •{' '}
+                        {p.validUntil
+                          ? `Vigência até ${p.validUntil.split('-').reverse().join('/')}`
+                          : 'Vigência contínua'}
+                      </p>
+                    </div>
+                    <StatusBadge variant="ativo" label="Em veiculação" />
+                  </div>
+                ))}
+              </div>
             )}
+          </section>
+        </div>
+      )}
 
-            <Link
-              href="/"
-              className="py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 flex items-center gap-1.5"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              <span className="hidden sm:inline">Portal</span>
-            </Link>
+      {activeSection === 'campanhas' && (
+        <div className="space-y-5">
+          <PageHeader
+            title="Minhas campanhas"
+            subtitle="Prévia das peças publicadas e canais de contato configurados."
+          />
 
-            {userSession && (
-              <button
-                type="button"
-                onClick={handleLogout}
-                className="p-2 rounded-xl bg-slate-100 hover:bg-red-50 text-slate-500 hover:text-red-600 cursor-pointer"
-                title="Sair"
-              >
-                <LogOut className="w-4 h-4" />
-              </button>
+          {myPartners.length === 0 && myBanners.length === 0 ? (
+            <EmptyState
+              title="Nenhuma campanha ativa"
+              description="Não há peças vinculadas à sua organização no momento."
+            />
+          ) : (
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+              {myPartners.map((partner) => (
+                <div
+                  key={partner.id}
+                  className="bg-white rounded-2xl border border-slate-200/90 p-4 shadow-2xs space-y-3"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div>
+                      <h2 className="text-sm font-extrabold text-slate-900">
+                        {partner.name}
+                      </h2>
+                      <p className="text-xs text-slate-500">
+                        {tenant.name} •{' '}
+                        {partner.validUntil
+                          ? `Até ${partner.validUntil.split('-').reverse().join('/')}`
+                          : 'Contínua'}
+                      </p>
+                    </div>
+                    <StatusBadge variant="ativo" label="Publicado" />
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 text-[11px] text-slate-600">
+                    {partner.whatsappMessage && (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-emerald-50 text-emerald-800 font-semibold">
+                        <MessageCircle className="w-3 h-3" aria-hidden="true" />
+                        WhatsApp
+                      </span>
+                    )}
+                    {partner.phone && (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-sky-50 text-sky-800 font-semibold">
+                        <Phone className="w-3 h-3" aria-hidden="true" />
+                        Telefone
+                      </span>
+                    )}
+                    {partner.email && (
+                      <span className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-slate-100 text-slate-700 font-semibold">
+                        <Mail className="w-3 h-3" aria-hidden="true" />
+                        E-mail
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="border-t border-slate-100 pt-3">
+                    <PartnerCard partner={partner} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeSection === 'relatorios' && (
+        <div className="space-y-5">
+          <PageHeader
+            title="Relatórios de desempenho"
+            subtitle="Telemetria first-party de impressões visíveis, cliques por canal e CTR."
+          />
+          <MetricsDashboardView
+            availableTenants={availableTenants}
+            allowTenantFilter={userSession.role === 'storne_master'}
+          />
+        </div>
+      )}
+
+      {activeSection === 'perfil' && (
+        <div className="space-y-5">
+          <PageHeader
+            title="Perfil da organização"
+            subtitle="Dados da conta autenticada no Portal do Anunciante."
+          />
+          <div className="bg-white rounded-2xl border border-slate-200/90 p-5 shadow-2xs max-w-xl space-y-3 text-sm">
+            <div>
+              <p className="text-xs font-bold text-slate-500 uppercase">Nome</p>
+              <p className="font-bold text-slate-900">{userSession.name}</p>
+            </div>
+            {userSession.email && (
+              <div>
+                <p className="text-xs font-bold text-slate-500 uppercase">E-mail</p>
+                <p className="font-semibold text-slate-800">{userSession.email}</p>
+              </div>
             )}
+            <div>
+              <p className="text-xs font-bold text-slate-500 uppercase">Perfil</p>
+              <p className="font-semibold text-slate-800 capitalize">{userSession.role}</p>
+            </div>
           </div>
         </div>
-      </header>
-
-      <main className="max-w-5xl mx-auto w-full p-4 sm:p-6 flex-1 space-y-4">
-        {!isAuthorized ? (
-          <div className="max-w-md mx-auto bg-white rounded-3xl border border-slate-200 p-6 text-center shadow-sm space-y-4 mt-8">
-            <div className="w-12 h-12 rounded-2xl bg-blue-50 text-[#002D5A] flex items-center justify-center mx-auto">
-              <KeyRound className="w-6 h-6" />
-            </div>
-            <div>
-              <h2 className="font-black text-base text-[#002D5A]">
-                Acesso Restrito ao Anunciante / Gestão
-              </h2>
-              <p className="text-xs text-slate-500 mt-1 leading-relaxed">
-                Entre com seu login de anunciante (ex.: <code>anunciante@bzseguros.com.br</code>) ou perfil administrativo para visualizar as estatísticas detalhadas de acessos e cliques.
-              </p>
-            </div>
-            <Link
-              href="/login"
-              className="w-full py-3 px-4 rounded-xl bg-[#002D5A] hover:bg-[#004285] text-white font-black text-xs uppercase tracking-wider inline-flex items-center justify-center gap-2"
-            >
-              <ShieldCheck className="w-4 h-4" />
-              <span>Ir para Login</span>
-            </Link>
-          </div>
-        ) : (
-          <>
-            {/* Printable Report Header Note */}
-            <div className="hidden print:block pb-3 border-b border-slate-300">
-              <p className="text-xs font-bold text-slate-700">
-                Relatório Oficial de Veiculação — Storne Condomínios (storne.com.br) • Gerado em{' '}
-                {new Date().toLocaleDateString('pt-BR')}
-              </p>
-            </div>
-
-            <MetricsDashboardView
-              availableTenants={availableTenants}
-              allowTenantFilter={userSession.role === 'storne_master'}
-            />
-          </>
-        )}
-      </main>
-    </div>
+      )}
+    </AppShell>
   );
 }
-

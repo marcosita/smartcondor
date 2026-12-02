@@ -18,9 +18,12 @@ export async function GET(request: NextRequest) {
   }
 
   const { searchParams } = new URL(request.url);
-  const daysRaw = Number(searchParams.get('days') || 30);
-  const days = [7, 30, 90, 365].includes(daysRaw) ? daysRaw : 30;
+  const daysParam = searchParams.get('days') || '30';
+  const isAllPeriod = daysParam === 'all';
+  const daysRaw = Number(daysParam);
+  const days = isAllPeriod ? 3650 : [7, 30, 90, 365].includes(daysRaw) ? daysRaw : 30;
   const tenantFilter = searchParams.get('tenant') || '';
+  const adIdFilter = searchParams.get('adId') || '';
 
   if (!isDbConfigured()) {
     return NextResponse.json({
@@ -66,8 +69,10 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const conditions: string[] = [`metric_date >= CURRENT_DATE - ($1::int - 1)`];
-    const params: unknown[] = [days];
+    const conditions: string[] = isAllPeriod
+      ? ['1=1']
+      : [`metric_date >= CURRENT_DATE - ($1::int - 1)`];
+    const params: unknown[] = isAllPeriod ? [] : [days];
 
     if (session.role === 'sindico') {
       params.push(session.tenantSlug);
@@ -75,6 +80,11 @@ export async function GET(request: NextRequest) {
     } else if (tenantFilter && tenantFilter !== 'todos') {
       params.push(tenantFilter);
       conditions.push(`tenant_slug = $${params.length}`);
+    }
+
+    if (adIdFilter && adIdFilter !== 'todos') {
+      params.push(adIdFilter);
+      conditions.push(`ad_id = $${params.length}`);
     }
 
     const { rows } = await query(
@@ -206,11 +216,46 @@ export async function GET(request: NextRequest) {
 
     const ctr = impressions > 0 ? Number(((clicksTotal / impressions) * 100).toFixed(2)) : 0;
 
+    // Accurate distinct session count from ad_events for the same filtered scope
+    const evConditions: string[] = isAllPeriod
+      ? ['1=1']
+      : [`created_at >= CURRENT_DATE - ($1::int - 1)`];
+    const evParams: unknown[] = isAllPeriod ? [] : [days];
+    if (session.role === 'sindico') {
+      evParams.push(session.tenantSlug);
+      evConditions.push(`tenant_slug = $${evParams.length}`);
+    } else if (tenantFilter && tenantFilter !== 'todos') {
+      evParams.push(tenantFilter);
+      evConditions.push(`tenant_slug = $${evParams.length}`);
+    }
+    if (adIdFilter && adIdFilter !== 'todos') {
+      evParams.push(adIdFilter);
+      evConditions.push(`ad_id = $${evParams.length}`);
+    }
+    if (session.role === 'anunciante') {
+      const ownedIds = Array.from(adMeta.entries())
+        .filter(([, meta]) => meta.ownerUserId === session.id)
+        .map(([k]) => k.split(':')[1]);
+      if (ownedIds.length > 0) {
+        evParams.push(ownedIds);
+        evConditions.push(`ad_id = ANY($${evParams.length}::text[])`);
+      } else {
+        evConditions.push('1=0');
+      }
+    }
+
+    const distinctRes = await query(
+      `SELECT COUNT(DISTINCT session_id)::int AS cnt FROM ad_events WHERE ${evConditions.join(' AND ')}`,
+      evParams
+    );
+    const accurateUniqueSessions = Number(distinctRes.rows[0]?.cnt ?? uniqueSessions);
+
     return NextResponse.json({
-      days,
+      days: isAllPeriod ? 'all' : days,
+      generatedAt: new Date().toISOString(),
       summary: {
         impressions,
-        uniqueSessions,
+        uniqueSessions: accurateUniqueSessions,
         clicksTotal,
         ctr,
         channels,
