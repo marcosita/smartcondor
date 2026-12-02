@@ -173,18 +173,27 @@ export default function HomePage() {
               </div>
 
               {upcomingEvents.length === 0 ? (
-                <p className="text-xs text-slate-500 py-2">
+                <p className="text-[13px] text-slate-500 py-2">
                   Nenhum evento futuro programado no momento.
                 </p>
               ) : (
-                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div className="divide-y divide-slate-100">
                   {upcomingEvents.map((ev) => (
                     <button
                       key={ev.id}
                       type="button"
                       onClick={() => setSelectedEvent(ev)}
-                      className="text-left p-3.5 rounded-xl border border-slate-200 hover:border-emerald-300 bg-slate-50/50 hover:bg-emerald-50/30 transition-colors cursor-pointer space-y-1.5"
+                      className="w-full text-left py-3 first:pt-1 last:pb-1 hover:bg-slate-50/70 transition-colors duration-200 ease-out cursor-pointer flex items-center justify-between gap-3"
                     >
+                      <div className="min-w-0">
+                        <p className="text-sm font-bold text-slate-900 truncate">
+                          {ev.title}
+                        </p>
+                        <p className="text-[13px] text-slate-500 tabular-nums mt-0.5">
+                          {ev.date.split('-').reverse().join('/')}
+                          {ev.time ? ` • ${ev.time}` : ''}
+                        </p>
+                      </div>
                       <StatusBadge
                         variant={
                           ev.type === 'patrimonio'
@@ -201,13 +210,6 @@ export default function HomePage() {
                             : 'Evento'
                         }
                       />
-                      <p className="text-sm font-bold text-slate-900 line-clamp-1">
-                        {ev.title}
-                      </p>
-                      <p className="text-xs text-slate-500 tabular-nums">
-                        {ev.date.split('-').reverse().join('/')}
-                        {ev.time ? ` • ${ev.time}` : ''}
-                      </p>
                     </button>
                   ))}
                 </div>
