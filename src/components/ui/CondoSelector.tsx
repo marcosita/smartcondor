@@ -27,12 +27,12 @@ export function CondoSelector({
       >
         <Building2 className="w-4 h-4 text-[#082342] shrink-0" aria-hidden="true" />
         <div className="leading-tight">
-          <div className="text-xs font-bold text-slate-900 flex items-center gap-1.5">
+          <div className="text-[13px] font-bold text-slate-900 flex items-center gap-1.5">
             <span>{current?.name || 'Condomínio'}</span>
-            <Lock className="w-3 h-3 text-slate-400" aria-hidden="true" />
+            <Lock className="w-3.5 h-3.5 text-slate-400" aria-hidden="true" />
           </div>
           {current?.city && (
-            <div className="text-[11px] text-slate-500">{current.city}</div>
+            <div className="text-xs text-slate-500">{current.city}</div>
           )}
         </div>
       </div>
@@ -49,7 +49,7 @@ export function CondoSelector({
         aria-label="Selecionar condomínio ativo"
         value={selectedSlug}
         onChange={(e) => onChange(e.target.value)}
-        className="appearance-none pl-9 pr-8 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-xs font-bold text-slate-900 cursor-pointer min-h-[38px] shadow-2xs"
+        className="appearance-none pl-9 pr-8 py-1.5 rounded-xl bg-white hover:bg-slate-50 border border-slate-200 text-[13px] font-bold text-slate-900 cursor-pointer min-h-[38px] shadow-2xs transition-colors duration-200 ease-out"
       >
         {includeAllOption && <option value="todos">Toda a rede Storne</option>}
         {tenants.map((t) => (

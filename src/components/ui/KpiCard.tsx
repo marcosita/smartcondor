@@ -43,9 +43,9 @@ export function KpiCard({
       </div>
       <div className="min-w-0 flex-1">
         <div className="flex items-center justify-between gap-2">
-          <p className="text-xs font-medium text-slate-500 truncate">{label}</p>
+          <p className="text-[13px] font-medium text-slate-500 truncate">{label}</p>
           {scopeLabel && (
-            <span className="text-[10px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 shrink-0">
+            <span className="text-xs font-medium text-slate-400 shrink-0">
               {scopeLabel}
             </span>
           )}
@@ -53,7 +53,7 @@ export function KpiCard({
         <p className={`text-2xl font-extrabold tracking-tight tabular-nums leading-tight mt-0.5 ${valueColor}`}>
           {value}
         </p>
-        {hint && <p className="text-[11px] text-slate-400 truncate mt-0.5">{hint}</p>}
+        {hint && <p className="text-xs text-slate-400 truncate mt-0.5">{hint}</p>}
       </div>
     </div>
   );

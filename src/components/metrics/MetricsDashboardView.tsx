@@ -159,7 +159,7 @@ export const MetricsDashboardView: React.FC<MetricsDashboardViewProps> = ({
               key={String(opt.d)}
               type="button"
               onClick={() => setDays(opt.d)}
-              className={`py-1.5 px-3 rounded-xl text-xs font-black transition-all cursor-pointer ${
+              className={`py-1.5 px-3 rounded-xl text-[13px] font-bold transition-colors duration-200 ease-out cursor-pointer ${
                 days === opt.d
                   ? 'bg-[#082342] text-white shadow-xs'
                   : 'bg-slate-100 text-slate-600 hover:bg-slate-200'

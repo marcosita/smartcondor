@@ -1,5 +1,13 @@
 import type { Metadata, Viewport } from 'next';
+import { Plus_Jakarta_Sans } from 'next/font/google';
 import './globals.css';
+
+const plusJakarta = Plus_Jakarta_Sans({
+  subsets: ['latin'],
+  weight: ['400', '500', '600', '700', '800'],
+  variable: '--font-jakarta',
+  display: 'swap',
+});
 import { TenantProvider } from '@/components/common/ThemeProvider';
 import { AccessibilityProvider } from '@/components/accessibility/AccessibilityProvider';
 import { AccessibilityToolbar } from '@/components/accessibility/AccessibilityToolbar';
@@ -38,7 +46,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="pt-BR" className="h-full antialiased">
+    <html lang="pt-BR" className={`${plusJakarta.variable} h-full antialiased`}>
       <head>
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
